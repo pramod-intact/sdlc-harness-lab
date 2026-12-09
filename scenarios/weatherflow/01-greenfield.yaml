@@ -1,0 +1,51 @@
+schema_version: "1.0"
+scenario_id: "01-greenfield"
+pack_id: "weatherflow"
+type: "greenfield"
+title: "WeatherFlow Greenfield Application Delivery"
+
+baseline:
+  source: "empty-workspace"
+  snapshot_ref: null
+  uses_scenario_1_output: false
+
+objective: >
+  Build the complete WeatherFlow application from scratch satisfying all base functional
+  requirements (FR-001..FR-013), architecture/security constraints (ARC-001..ARC-010),
+  business rules (BR-001..BR-010), OpenAPI contract (excluding x-scenario: 02-change),
+  and pinned stack versions in specifications/weatherflow/stack.yaml.
+
+required_deliverables:
+  - "React + TypeScript + Vite frontend calling only the .NET 10 backend API."
+  - "C# .NET 10 ASP.NET Core REST API microservice with EF Core SQLite persistence."
+  - "Injectable HttpClient-based Open-Meteo forecast and geocoding providers with configurable base URLs."
+  - "OpenAPI endpoint, /health endpoint, structured JSON logging, and Docker Compose setup."
+  - "Deterministic xUnit, Vitest, and Playwright test suites passing without live internet access."
+
+acceptance_criteria_refs:
+  - "AC-001"
+  - "AC-002"
+  - "AC-003"
+  - "AC-004"
+  - "AC-005"
+  - "AC-006"
+  - "AC-007"
+  - "AC-008"
+  - "AC-009"
+  - "AC-010"
+  - "AC-011"
+  - "AC-012"
+
+definition_of_done_refs:
+  - "DoD-001"
+  - "DoD-002"
+  - "DoD-003"
+  - "DoD-004"
+  - "DoD-005"
+  - "DoD-006"
+  - "DoD-007"
+  - "DoD-008"
+
+evaluation_mode:
+  deterministic_fixtures: true
+  live_api_checks_separate: true

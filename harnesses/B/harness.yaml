@@ -1,0 +1,42 @@
+schema_version: "1.0"
+harness_id: "B"
+name: "Phased Single-Agent with Verification Gates"
+description: "Structured plan-implement-verify loop using a single generalist agent with explicit quality gates and bounded rework."
+stack_independent: true
+independently_deployable: true
+
+runtime:
+  executor: "github-copilot-cli"
+  target_environment: "linux-codespaces"
+  execution_contract: "shared/execution-contract.yaml"
+  prompt_template: "shared/copilot-cli-template.md"
+  handoff_schema: "shared/handoff-schema.yaml"
+
+policies:
+  - "policies/engineering-standards.md"
+  - "policies/security-standards.md"
+  - "policies/harness-policy.yaml"
+
+agents:
+  - "agents/generalist.yaml"
+
+workflow:
+  max_retries: 2
+  stages:
+    - id: "plan"
+      agent: "generalist"
+      description: "Produce a requirement-to-test implementation plan from the application pack."
+      gates:
+        - "plan_covers_all_requirements"
+    - id: "implement"
+      agent: "generalist"
+      description: "Implement code and deterministic automated tests according to the plan."
+      gates:
+        - "workspace_builds"
+        - "lint_passes"
+    - id: "verify"
+      agent: "generalist"
+      description: "Run full deterministic verification and record evidence artifacts."
+      gates:
+        - "deterministic_tests_pass"
+        - "acceptance_criteria_verified"

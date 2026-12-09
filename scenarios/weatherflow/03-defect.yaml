@@ -1,0 +1,58 @@
+schema_version: "1.0"
+scenario_id: "03-defect"
+pack_id: "weatherflow"
+type: "defect"
+title: "Fix Incorrect Forecast Cache Isolation Between Locations"
+
+baseline:
+  source: "frozen-reference-snapshot"
+  snapshot_ref: "weatherflow-ref-v1.0.0-cache-defect"
+  uses_scenario_1_output: false
+  snapshot_notes: >
+    Supplied externally as a frozen, read-only common reference snapshot containing a
+    seeded forecast cache-key isolation defect, identical across harnesses A-D. Never
+    derived from Scenario 1 outputs.
+
+defect_report:
+  symptom: >
+    Requesting a forecast for Location B shortly after Location A returns Location A's
+    cached weather data (or overwrites Location A's cached entry), violating BR-001 and BR-002.
+  expected_behaviour: >
+    Forecast cache entries MUST be strictly isolated by normalized coordinates (lat/lon
+    rounded to 4 decimal places), units (celsius/fahrenheit), and timezone. Stale fallback
+    (<=24h) on provider failure MUST only serve cached data belonging to the exact requested
+    location and parameters.
+
+requirements:
+  - id: "DEF-001"
+    description: "Identify the root cause of forecast cache collision/leakage between distinct locations and/or request parameters."
+  - id: "DEF-002"
+    description: "Add deterministic regression tests (unit and integration) that fail before the fix and pass after the fix."
+  - id: "DEF-003"
+    description: "Fix cache key construction, lookup, persistence, and stale-fallback retrieval to strictly enforce BR-001, BR-002, and BR-003."
+  - id: "DEF-004"
+    description: "Verify no regressions across existing endpoints, caching TTL, stale fallback, or frontend behaviour."
+
+acceptance_criteria:
+  - id: "AC-DEF-001"
+    description: "Sequential and concurrent forecast requests for distinct cities (e.g., London, Tokyo, Sydney) each return their own distinct forecast data and cache entries."
+  - id: "AC-DEF-002"
+    description: "Requests for the same location with different units or timezones do not collide in cache."
+  - id: "AC-DEF-003"
+    description: "On provider failure for Location B when only Location A is cached, Location B returns a structured error and NEVER returns Location A's stale cache."
+  - id: "AC-DEF-004"
+    description: "15-minute fresh TTL hit and <=24h stale fallback continue to work for matching location+parameters."
+  - id: "AC-DEF-005"
+    description: "All existing and new deterministic xUnit, Vitest, and Playwright tests pass."
+
+definition_of_done_refs:
+  - "DoD-001"
+  - "DoD-002"
+  - "DoD-003"
+  - "DoD-004"
+  - "DoD-006"
+  - "DoD-008"
+
+evaluation_mode:
+  deterministic_fixtures: true
+  live_api_checks_separate: true

@@ -1,0 +1,31 @@
+schema_version: "1.0"
+policy_id: "sdlc-harness-governance"
+stack_independent: true
+
+execution_environment:
+  runtime: "linux-codespaces"
+  agent_cli: "github-copilot-cli"
+  benchmark_evaluator:
+    name: "SDLC Bench"
+    version: "0.1.0"
+    modify_allowed: false
+
+deployment_rules:
+  independent_per_harness: true
+  application_pack_supplied_at_deploy: true
+  application_pack_byte_identical_across_harnesses: true
+  forbid_app_specific_logic_in_harness: true
+
+guardrails:
+  forbid_hardcoded_secrets: true
+  forbid_modifying_frozen_snapshots_in_place: true
+  forbid_modifying_evaluator: true
+  require_deterministic_fixture_mode: true
+  separate_live_api_checks: true
+
+evidence_artifacts:
+  required_outputs:
+    - "run-manifest.json"
+    - "execution-log.jsonl"
+    - "verification-summary.json"
+    - "git-diff.patch"

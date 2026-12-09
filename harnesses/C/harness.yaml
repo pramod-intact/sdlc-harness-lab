@@ -1,0 +1,47 @@
+schema_version: "1.0"
+harness_id: "C"
+name: "Multi-Agent Role-Separated Harness"
+description: "Role-separated planner, implementer, and verifier agents communicating via structured handoffs."
+stack_independent: true
+independently_deployable: true
+
+runtime:
+  executor: "github-copilot-cli"
+  target_environment: "linux-codespaces"
+  execution_contract: "shared/execution-contract.yaml"
+  prompt_template: "shared/copilot-cli-template.md"
+  handoff_schema: "shared/handoff-schema.yaml"
+
+policies:
+  - "policies/engineering-standards.md"
+  - "policies/security-standards.md"
+  - "policies/harness-policy.yaml"
+
+agents:
+  - "agents/planner.yaml"
+  - "agents/implementer.yaml"
+  - "agents/verifier.yaml"
+
+workflow:
+  max_retries: 2
+  stages:
+    - id: "plan"
+      agent: "planner"
+      description: "Decompose application pack requirements and contracts into a traceable plan."
+      gates:
+        - "handoff_valid"
+        - "plan_covers_all_requirements"
+    - id: "implement"
+      agent: "implementer"
+      description: "Implement application code and deterministic tests from the planner handoff."
+      gates:
+        - "handoff_valid"
+        - "workspace_builds"
+        - "lint_passes"
+    - id: "verify"
+      agent: "verifier"
+      description: "Independently execute all deterministic test suites and validate acceptance criteria."
+      gates:
+        - "handoff_valid"
+        - "deterministic_tests_pass"
+        - "acceptance_criteria_verified"

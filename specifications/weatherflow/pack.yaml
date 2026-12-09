@@ -1,0 +1,24 @@
+schema_version: "1.0"
+pack_id: "weatherflow"
+name: "WeatherFlow Benchmark Application Pack"
+version: "1.0.0"
+description: "Standalone benchmark application pack supplied separately and byte-identically to harnesses A-D at deployment."
+
+specification_files:
+  - "specifications/weatherflow/pack.yaml"
+  - "specifications/weatherflow/stack.yaml"
+  - "specifications/weatherflow/requirements.md"
+  - "specifications/weatherflow/api-contract.yaml"
+  - "specifications/weatherflow/evaluation-fixtures.md"
+
+scenario_files:
+  - "scenarios/weatherflow/manifest.yaml"
+  - "scenarios/weatherflow/01-greenfield.yaml"
+  - "scenarios/weatherflow/02-change.yaml"
+  - "scenarios/weatherflow/03-defect.yaml"
+
+constraints:
+  byte_identical_across_harnesses: true
+  implementation_included: false
+  reference_apps_included: false
+  hidden_evaluator_tests_included: false

@@ -1,0 +1,17 @@
+schema_version: "1.0"
+pack_id: "weatherflow"
+scenarios:
+  - id: "01-greenfield"
+    type: "greenfield"
+    file: "scenarios/weatherflow/01-greenfield.yaml"
+    baseline_source: "empty-workspace"
+  - id: "02-change"
+    type: "change"
+    file: "scenarios/weatherflow/02-change.yaml"
+    baseline_source: "frozen-reference-snapshot"
+    uses_scenario_1_output: false
+  - id: "03-defect"
+    type: "defect"
+    file: "scenarios/weatherflow/03-defect.yaml"
+    baseline_source: "frozen-reference-snapshot"
+    uses_scenario_1_output: false

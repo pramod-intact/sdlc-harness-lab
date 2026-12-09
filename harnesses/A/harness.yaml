@@ -1,0 +1,30 @@
+schema_version: "1.0"
+harness_id: "A"
+name: "Baseline Single-Agent Harness"
+description: "Minimal single-agent GitHub Copilot CLI harness executing end-to-end in one stage with baseline policies."
+stack_independent: true
+independently_deployable: true
+
+runtime:
+  executor: "github-copilot-cli"
+  target_environment: "linux-codespaces"
+  execution_contract: "shared/execution-contract.yaml"
+  prompt_template: "shared/copilot-cli-template.md"
+
+policies:
+  - "policies/engineering-standards.md"
+  - "policies/security-standards.md"
+  - "policies/harness-policy.yaml"
+
+agents:
+  - "agents/generalist.yaml"
+
+workflow:
+  max_retries: 1
+  stages:
+    - id: "execute"
+      agent: "generalist"
+      description: "Read the application pack and scenario, implement deliverables, and run baseline verification."
+      gates:
+        - "workspace_builds"
+        - "deterministic_tests_pass"

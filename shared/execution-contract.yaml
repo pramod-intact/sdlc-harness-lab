@@ -1,0 +1,29 @@
+schema_version: "1.0"
+contract_id: "copilot-cli-execution-contract"
+stack_independent: true
+
+inputs:
+  harness_dir: "deployed harness directory containing harness.yaml, agents/, shared/, policies/"
+  application_pack_dir: "read-only byte-identical pack directory supplied at deploy time"
+  scenario_file: "scenario definition YAML selected from the application pack"
+  workspace_dir: "isolated target repository or frozen reference snapshot checkout"
+
+outputs:
+  artifacts_dir: "artifacts/"
+  required_files:
+    - "run-manifest.json"
+    - "execution-log.jsonl"
+    - "verification-summary.json"
+    - "git-diff.patch"
+
+environment_variables:
+  - name: "HARNESS_ID"
+    description: "Identifier of the deployed harness (A, B, C, or D)."
+  - name: "APP_PACK_DIR"
+    description: "Absolute path to the read-only application pack supplied at deploy time."
+  - name: "SCENARIO_ID"
+    description: "Identifier of the scenario to execute."
+  - name: "WORKSPACE_DIR"
+    description: "Working directory where Copilot CLI executes the scenario."
+  - name: "ARTIFACTS_DIR"
+    description: "Directory where execution logs and verification summaries are written."

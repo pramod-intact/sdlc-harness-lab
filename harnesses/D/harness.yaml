@@ -1,0 +1,56 @@
+schema_version: "1.0"
+harness_id: "D"
+name: "Governed Multi-Agent Harness with Independent Review"
+description: "Full governed SDLC harness adding independent engineering/security review, strict policy gates, and bounded remediation loops."
+stack_independent: true
+independently_deployable: true
+
+runtime:
+  executor: "github-copilot-cli"
+  target_environment: "linux-codespaces"
+  execution_contract: "shared/execution-contract.yaml"
+  prompt_template: "shared/copilot-cli-template.md"
+  handoff_schema: "shared/handoff-schema.yaml"
+
+policies:
+  - "policies/engineering-standards.md"
+  - "policies/security-standards.md"
+  - "policies/harness-policy.yaml"
+
+agents:
+  - "agents/planner.yaml"
+  - "agents/implementer.yaml"
+  - "agents/reviewer.yaml"
+  - "agents/verifier.yaml"
+
+workflow:
+  max_retries: 3
+  stages:
+    - id: "plan"
+      agent: "planner"
+      description: "Produce traceable architecture, contract, and verification plan."
+      gates:
+        - "handoff_valid"
+        - "plan_covers_all_requirements"
+    - id: "implement"
+      agent: "implementer"
+      description: "Implement deliverables and deterministic automated tests per plan."
+      gates:
+        - "handoff_valid"
+        - "workspace_builds"
+        - "lint_passes"
+    - id: "review"
+      agent: "reviewer"
+      description: "Audit diff against engineering standards, security standards, and requirement traceability."
+      gates:
+        - "handoff_valid"
+        - "security_policy_passed"
+        - "engineering_standards_passed"
+    - id: "verify"
+      agent: "verifier"
+      description: "Run deterministic build, static checks, unit, integration, contract, and E2E suites and capture SDLC Bench evidence."
+      gates:
+        - "handoff_valid"
+        - "deterministic_tests_pass"
+        - "acceptance_criteria_verified"
+        - "evidence_artifacts_complete"

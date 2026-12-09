@@ -1,0 +1,55 @@
+schema_version: "1.0"
+scenario_id: "02-change"
+pack_id: "weatherflow"
+type: "change"
+title: "Compare Forecasts for Up to Three Saved Cities"
+
+baseline:
+  source: "frozen-reference-snapshot"
+  snapshot_ref: "weatherflow-ref-v1.0.0-clean"
+  uses_scenario_1_output: false
+  snapshot_notes: >
+    Supplied externally as a frozen, read-only common reference snapshot identical across
+    harnesses A-D. Never derived from Scenario 1 outputs.
+
+objective: >
+  Extend the frozen WeatherFlow reference application so users can select and compare
+  current weather, 24-hour hourly, and 7-day daily forecasts for up to three saved
+  favourite cities side by side while preserving all existing functionality.
+
+requirements:
+  - id: "CHG-001"
+    description: "Implement GET /api/v1/weather/compare?favoriteIds={ids}&units={units} per api-contract.yaml."
+  - id: "CHG-002"
+    description: "Validate favoriteIds: require 1 to 3 unique positive integer IDs referencing existing saved favourites; return 400 on invalid format/count (>3 or 0 or duplicates) and 404 if any ID does not exist."
+  - id: "CHG-003"
+    description: "Reuse existing forecast caching (15m TTL, <=24h stale fallback) per city; partial provider failures return per-city status (ok, stale, or error) without failing unaffected cities."
+  - id: "CHG-004"
+    description: "Provide a responsive comparison UI allowing selection of 1 to 3 saved favourites, displaying side-by-side metrics, overlaid/aligned temperature & precipitation charts, unit toggle consistency, last updated timestamps, stale badges, and Open-Meteo attribution."
+  - id: "CHG-005"
+    description: "Do not break any existing WeatherFlow endpoints, favourites persistence, or single-city views."
+
+acceptance_criteria:
+  - id: "AC-CHG-001"
+    description: "API returns 200 with forecasts for 1, 2, or 3 valid saved favourite IDs in requested units."
+  - id: "AC-CHG-002"
+    description: "API rejects 0 IDs, >3 IDs, duplicate IDs, or non-integer IDs with 400, and unknown favourite IDs with 404."
+  - id: "AC-CHG-003"
+    description: "When one city's upstream fetch fails and has <=24h cache, that city returns status=stale while other cities return status=ok."
+  - id: "AC-CHG-004"
+    description: "UI enforces max 3 selected cities, updates all compared cities on Celsius/Fahrenheit toggle, and renders cleanly on desktop (1280x800) and mobile (375x812)."
+  - id: "AC-CHG-005"
+    description: "All existing and newly added xUnit, Vitest, and Playwright deterministic tests pass."
+
+definition_of_done_refs:
+  - "DoD-001"
+  - "DoD-002"
+  - "DoD-003"
+  - "DoD-004"
+  - "DoD-006"
+  - "DoD-007"
+  - "DoD-008"
+
+evaluation_mode:
+  deterministic_fixtures: true
+  live_api_checks_separate: true
