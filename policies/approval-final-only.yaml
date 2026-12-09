@@ -1,0 +1,16 @@
+# Approval policy for final-gate-only harnesses (A and B).
+# Shared engineering and security standards apply unchanged across all harnesses.
+mode: "final_only"
+mandatory_stages:
+  - "release"
+risk_triggers: []
+
+# Non-negotiable governance invariants enforced across all configurations.
+allow_self_approval: false
+blocking_security_severities:
+  - "high"
+  - "critical"
+escalate_blockers_to_human: true
+shared_standards:
+  - "policies/engineering-standards.md"
+  - "policies/security-standards.md"

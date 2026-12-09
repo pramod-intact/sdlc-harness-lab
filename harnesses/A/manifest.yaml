@@ -1,0 +1,10 @@
+# Harness A: Human-led GitHub Copilot CLI baseline.
+# Zero custom agents; human directs the SDLC with mandatory final release approval.
+# Shared standards: policies/engineering-standards.md, policies/security-standards.md.
+id: "A"
+version: "1.0.0"
+mode: "human_led"
+agents: []
+stages:
+  - "release"
+approval_policy: "policies/approval-final-only.yaml"

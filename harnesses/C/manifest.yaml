@@ -1,0 +1,22 @@
+# Harness C: Specialist multi-agent SDLC harness with mandatory stage-based approvals.
+# References the shared specialist agent profiles (identical to Harness D).
+# Shared standards: policies/engineering-standards.md, policies/security-standards.md.
+id: "C"
+version: "1.0.0"
+mode: "specialist"
+agents:
+  - "agents/orchestrator.agent.md"
+  - "agents/analyst.agent.md"
+  - "agents/architect.agent.md"
+  - "agents/developer.agent.md"
+  - "agents/qa-engineer.agent.md"
+  - "agents/security-reviewer.agent.md"
+  - "agents/release-coordinator.agent.md"
+stages:
+  - "requirements"
+  - "architecture"
+  - "implementation"
+  - "testing"
+  - "security_review"
+  - "release"
+approval_policy: "policies/approval-stage-based.yaml"

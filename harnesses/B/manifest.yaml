@@ -1,0 +1,11 @@
+# Harness B: Autonomous single-agent end-to-end SDLC harness.
+# One custom agent executes end-to-end, escalates genuine blockers, and requires final approval.
+# Shared standards: policies/engineering-standards.md, policies/security-standards.md.
+id: "B"
+version: "1.0.0"
+mode: "autonomous"
+agents:
+  - "agents/autonomous-sdlc.agent.md"
+stages:
+  - "release"
+approval_policy: "policies/approval-final-only.yaml"

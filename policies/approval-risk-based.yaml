@@ -1,0 +1,27 @@
+# Approval policy for risk-based specialist harness (D).
+# Requires human approval whenever any risk trigger fires, plus mandatory final release approval.
+mode: "risk_based"
+mandatory_stages:
+  - "release"
+risk_triggers:
+  - "authentication"
+  - "authorization"
+  - "api_contract"
+  - "external_endpoint"
+  - "dependency"
+  - "schema_change"
+  - "destructive_migration"
+  - "data_integrity"
+  - "cache_correctness"
+  - "ambiguous_requirement"
+  - "unknown_risk"
+
+# Non-negotiable governance invariants enforced across all configurations.
+allow_self_approval: false
+blocking_security_severities:
+  - "high"
+  - "critical"
+escalate_blockers_to_human: true
+shared_standards:
+  - "policies/engineering-standards.md"
+  - "policies/security-standards.md"
