@@ -12,7 +12,7 @@ set -euo pipefail
 
 # --- Configuration & Overridable Defaults -----------------------------------
 CTRL_REPO_URL="${CTRL_REPO_URL:-https://github.com/pramod-intact/sdlc-harness-lab.git}"
-CTRL_COMMIT="${CTRL_COMMIT:-b9de4accd2cb4f7744e845631d246ebdff7edfa4}"
+CTRL_COMMIT="${CTRL_COMMIT:-d03854a1d2e96def6325d64c5d35ee823cf5f26b}"
 CTRL_DIR="${CTRL_DIR:-$HOME/sdlc-harness-lab}"
 BENCH_DIR="${BENCH_DIR:-/workspaces/sdlc-bench}"
 PERSIST_ROOT="${PERSIST_ROOT:-$HOME/.local/state/sdlc-harness-lab}"
