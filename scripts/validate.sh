@@ -12,7 +12,7 @@ set -euo pipefail
 
 # --- Configuration & Overridable Defaults -----------------------------------
 CTRL_REPO_URL="${CTRL_REPO_URL:-https://github.com/pramod-intact/sdlc-harness-lab.git}"
-CTRL_COMMIT="${CTRL_COMMIT:-5d8df32c8a5c937836c812ccf04861f334dcca3f}"
+CTRL_COMMIT="${CTRL_COMMIT:-b9de4accd2cb4f7744e845631d246ebdff7edfa4}"
 CTRL_DIR="${CTRL_DIR:-$HOME/sdlc-harness-lab}"
 BENCH_DIR="${BENCH_DIR:-/workspaces/sdlc-bench}"
 PERSIST_ROOT="${PERSIST_ROOT:-$HOME/.local/state/sdlc-harness-lab}"
@@ -193,6 +193,17 @@ check_prerequisites() {
   [[ "$v_node" == "v22.14.0" ]]  || warn "node version differs from pinned v22.14.0"
   [[ "$v_py" == "3.12.16" ]]     || warn "python version differs from pinned 3.12.16"
   [[ "$v_uv" == "0.13.13" ]]     || warn "uv version differs from pinned 0.13.13"
+
+  # Preflight check: verify non-interactive Copilot CLI permission flags for B/C/D
+  if [[ "$HARNESS" != "A" ]]; then
+    local cop_help
+    cop_help="$("$COPILOT_CMD" --help 2>&1 || true)"
+    if ! printf '%s' "$cop_help" | grep -q -- "--allow-tool" || ! printf '%s' "$cop_help" | grep -q -- "--deny-tool"; then
+      err "Installed Copilot CLI ($v_cop) does not advertise --allow-tool / --deny-tool in --help."
+      exit 1
+    fi
+    info "  copilot flags : --allow-tool / --deny-tool verified"
+  fi
 }
 
 # --- External Controller & SDLC Bench Setup ---------------------------------
@@ -615,6 +626,8 @@ run_harness_bcd() {
       paused_for_intervention|paused_stale_approval|paused_security_blocker|failed_invocation|failed_malformed_handoff)
         warn "Controller paused/failed ($outcome) at stage '${stage:-unknown}': ${err_msg:-see controller state}"
         printf '%s\n' "$out_json"
+        local rec_act=""
+        rec_act="$(run_bench human start "$SDLC_BENCH_RUN_ID" --activity agent_recovery --reason "$outcome" 2>/dev/null | awk '{print $1}' || true)"
         local rec=""
         prompt_read rec "Recovery action: [R] Rework/Retry stage  [Q] Pause safely: " "Q"
         if [[ "${rec^^}" == "R" && -n "$stage" ]]; then
@@ -623,8 +636,10 @@ run_harness_bcd() {
           elif [[ "$outcome" == "paused_security_blocker" ]]; then
             run_ctl run-rework --state "$STATE_FILE" --stage security_review --reason "Remediate security blocker" >/dev/null
           fi
-          info "Retrying stage '$stage'..."
+          [[ -n "$rec_act" ]] && run_bench human stop "$rec_act" >/dev/null 2>&1 || true
+          info "Retrying stage '$stage' (prior usage records retained)..."
         else
+          [[ -n "$rec_act" ]] && run_bench human stop "$rec_act" >/dev/null 2>&1 || true
           info "Paused safely. Resume anytime with: bash validate.sh --resume"
           exit 1
         fi
