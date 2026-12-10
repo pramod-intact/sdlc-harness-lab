@@ -10,7 +10,7 @@ Each harness is deployed independently into a clean target directory with a byte
 
 ### Linux / Codespaces
 ```bash
-uv sync
+uv sync --locked
 uv run harness-ctl validate
 
 for h in A B C D; do
@@ -62,77 +62,88 @@ export PATH="$HOME/.dotnet:$PATH"
 
 ## 3. Running Each Harness with Copilot CLI & Trusted Controller
 
-Store trusted controller state **outside** the agent-writable application workspace (e.g., `/tmp/harness-state/<run-id>.json`).
+Store trusted controller state, handoffs, approval records, and usage evidence in **persistent storage outside** the agent-writable application workspace (e.g., `$HOME/.local/state/sdlc-harness-lab/<run-id>/`, never `/tmp/`):
 
 ### Initialize Run State
 ```bash
+export STATE_DIR="$HOME/.local/state/sdlc-harness-lab/wf-d-01"
+mkdir -p "$STATE_DIR"
+
 uv run harness-ctl run-init \
   --harness D \
-  --workspace ../weatherflow-d \
-  --state /tmp/harness-state/wf-d-01.json \
+  --workspace /workspaces/weatherflow-d \
+  --state "$STATE_DIR/state.json" \
   --run-id wf-d-01
 ```
 
-### Verified Copilot CLI Stage Invocation
-- **Harness A (`human_led`, 0 custom agents)**:
-  ```bash
-  copilot -C ../weatherflow-a -i "Read application-pack/ and implement Scenario 01-greenfield."
-  ```
-- **Harness B (`autonomous`, 1 custom agent)**:
-  ```bash
-  copilot -C ../weatherflow-b --agent autonomous-sdlc --trust-folder --output-format json \
-    --usage-output-file /tmp/harness-state/wf-b-usage.json \
-    -p "Read application-pack/ and execute Scenario 01-greenfield end-to-end."
-  ```
-- **Harnesses C & D (`specialist`, 7 identical agents)**:
-  Generate or execute each stage command (`requirements`, `architecture`, `implementation`, `testing`, `security_review`, `release`):
-  ```bash
-  uv run harness-ctl run-stage-cmd \
-    --state /tmp/harness-state/wf-d-01.json \
-    --stage requirements \
-    --prompt "Analyze application-pack/ and produce the requirements handoff."
-  # Add --execute to run directly via verified native `copilot` CLI
-  ```
-
-### Stage Submission, Operator Approval, Rework, and Progression
+### Automated Stage Orchestration (`run` / `resume`)
+`harness-ctl run` and `harness-ctl resume` automate stage execution, unique Copilot usage capture (`<run-id>-artifacts/usage/*.json`), structured handoff validation, submission, and permitted progression while pausing at every genuine human approval or intervention gate:
 ```bash
-# 1. Submit structured stage handoff (validated against shared/handoff-schema.yaml)
-uv run harness-ctl run-submit --state /tmp/harness-state/wf-d-01.json --stage requirements --handoff /tmp/harness-state/req-handoff.json
+# Start or continue execution until human approval, intervention, or completion
+uv run harness-ctl run --state "$STATE_DIR/state.json" --prompt "Execute Scenario 01-greenfield."
 
-# 2. Operator-controlled approval bound to stage + workspace/commit digest (no agent self-approval)
-uv run harness-ctl run-approve --state /tmp/harness-state/wf-d-01.json --stage requirements --approver operator-name --decision approved --reason "Reviewed spec"
+# Inspect status, approve/reject as human operator, or request rework
+uv run harness-ctl run-status --state "$STATE_DIR/state.json"
+uv run harness-ctl run-approve --state "$STATE_DIR/state.json" --stage <stage> --approver "$USER" --decision approved --reason "Reviewed"
+uv run harness-ctl run-rework --state "$STATE_DIR/state.json" --stage <stage> --reason "Address review feedback"
 
-# 3. Advance one stage (blocks on missing/rejected/stale approvals or high/critical security findings)
-uv run harness-ctl run-advance --state /tmp/harness-state/wf-d-01.json
+# Resume after human approval or rework (no need to repeat --prompt)
+uv run harness-ctl resume --state "$STATE_DIR/state.json"
+```
+- **Harness A (`human_led`, 0 agents)**: `run` prints the interactive `copilot -C <workspace> --usage-output-file <unique.json> -i ...` command and pauses for manual operator execution.
+- **Harness B (`autonomous`, 1 agent)**: executes `autonomous-sdlc` end-to-end and pauses for mandatory final `release` approval.
+- **Harness C (`specialist`, 7 agents, `stage_based`)**: executes one specialist stage and pauses at every mandatory stage approval.
+- **Harness D (`specialist`, 7 agents, `risk_based`)**: uses the identical 7 specialist agents and orchestration loop as C, auto-advancing low-risk stages and pausing only at risk-triggered approvals and mandatory final `release`.
 
-# Optional: Reset stage (and downstream stages) for rework after rejection or workspace edits
-uv run harness-ctl run-rework --state /tmp/harness-state/wf-d-01.json --stage requirements --reason "Address review feedback"
+### Manual Troubleshooting Commands (Preserved)
+All low-level deterministic controller commands remain available for manual inspection or recovery:
+```bash
+uv run harness-ctl run-stage-cmd --state "$STATE_DIR/state.json" --stage requirements --prompt "..." --usage-output-file "$STATE_DIR/req-usage.json"
+uv run harness-ctl run-submit --state "$STATE_DIR/state.json" --stage requirements --handoff "$STATE_DIR/req-handoff.json"
+uv run harness-ctl run-approve --state "$STATE_DIR/state.json" --stage requirements --approver "$USER" --decision approved --reason "Reviewed"
+uv run harness-ctl run-advance --state "$STATE_DIR/state.json"
+uv run harness-ctl run-rework --state "$STATE_DIR/state.json" --stage requirements --reason "Address review feedback"
 ```
 
 ---
 
 ## 4. SDLC Bench v0.1.0 Measurement Workflow (Unmodified)
 
-SDLC Bench v0.1.0 runs independently outside the harness bundle. Approval logging in SDLC Bench is **observational only**; enforcement is performed exclusively by `harness-ctl`.
+SDLC Bench v0.1.0 runs independently outside the harness bundle (e.g., `/workspaces/sdlc-bench`). Approval logging in SDLC Bench is **observational only**; enforcement is performed exclusively by `harness-ctl`.
 
 ```bash
-# Start a benchmark run in the target workspace (adjust flags to match your installed SDLC Bench v0.1.0 CLI)
-sdlc-bench start --run-id wf-d-01 --repo ../weatherflow-d --harness D --scenario 01-greenfield
+# Run from /workspaces/sdlc-bench (SQLite DB stored outside workspaces; override with SDLC_BENCH_DB)
+uv run python -m sdlc_bench init
 
-# Install/verify observational telemetry hooks (never baked into harness packages)
-sdlc-bench hooks install --repo ../weatherflow-d
+# Start a benchmark run (prints RUN_ID and shell env exports)
+uv run python -m sdlc_bench start --config D --scenario 01-greenfield --repo /workspaces/weatherflow-d
+export SDLC_BENCH_RUN_ID="<RUN_ID>"
 
-# Record human review/intervention activity and observational approval events
-sdlc-bench log-human --run-id wf-d-01 --activity "architecture-review" --duration-sec 420
-sdlc-bench log-approval --run-id wf-d-01 --stage release --decision approved --actor operator-name
+# Generate observational Copilot hooks (never baked into harness packages)
+uv run python -m sdlc_bench hooks generate --run-id "$SDLC_BENCH_RUN_ID" --repo /workspaces/weatherflow-d
 
-# Finish run, compute metrics, and export evidence bundle
-sdlc-bench finish --run-id wf-d-01
-sdlc-bench metrics --run-id wf-d-01
-sdlc-bench export --run-id wf-d-01 --output /tmp/evidence/wf-d-01/
+# Record active human work and every actual controller approval
+uv run python -m sdlc_bench human start "$SDLC_BENCH_RUN_ID" --activity review
+uv run python -m sdlc_bench human stop "<ACTIVITY_ID>"
+uv run python -m sdlc_bench approval request "$SDLC_BENCH_RUN_ID" --stage release --agent release-coordinator --trigger mandatory
+uv run python -m sdlc_bench approval review "<APPROVAL_ID>"
+uv run python -m sdlc_bench approval decide "<APPROVAL_ID>" --decision approved --reason "Reviewed"
+
+# Import each unique Copilot usage JSON file (SHA-256 deduplicated; summed across files; cost_usd stays unavailable)
+for f in "$STATE_DIR/wf-d-01-artifacts/usage/"*.json; do
+  [ -f "$f" ] && uv run python -m sdlc_bench usage import-copilot "$SDLC_BENCH_RUN_ID" "$f"
+done
+
+# After local deliverable commit: finish, collect GitHub evidence, calculate metrics, score, and export
+uv run python -m sdlc_bench finish "$SDLC_BENCH_RUN_ID"
+uv run python -m sdlc_bench github collect "$SDLC_BENCH_RUN_ID"
+uv run python -m sdlc_bench metrics calculate "$SDLC_BENCH_RUN_ID"
+uv run python -m sdlc_bench metrics show "$SDLC_BENCH_RUN_ID"
+uv run python -m sdlc_bench score "$SDLC_BENCH_RUN_ID"
+uv run python -m sdlc_bench export "$SDLC_BENCH_RUN_ID" --output "$HOME/.local/state/sdlc-bench/exports/$SDLC_BENCH_RUN_ID.json"
 ```
 
-If Copilot CLI usage output (`--usage-output-file`) is missing or unavailable, record token/credit usage as **`unavailable` (`null`), never `0`**.
+If Copilot CLI usage output (`--usage-output-file`) is missing or unavailable, record token/credit usage as **`unavailable` (`null`), never `0`**. Raw Copilot stdout logs saved under `<run-id>-artifacts/outputs/` may contain sensitive prompts, code, or environment details—keep them strictly outside application repositories with restricted permissions (`chmod 700`).
 
 ---
 

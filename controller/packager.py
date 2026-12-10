@@ -294,6 +294,18 @@ def deploy_harness(
 
     _add_file("harness-config/manifest.yaml", src=resolved_manifest)
     _add_file(f"harness-config/{policy_path.name}", src=policy_path)
+    _add_file(f"harnesses/{harness_id}/manifest.yaml", src=resolved_manifest)
+    _add_file(f"policies/{policy_path.name}", src=policy_path)
+
+    for support_rel in (
+        "policies/engineering-standards.md",
+        "policies/security-standards.md",
+        "shared/handoff-schema.yaml",
+        "shared/execution-contract.yaml",
+    ):
+        support_src = resolved_root / support_rel
+        if support_src.is_file():
+            _add_file(support_rel, src=support_src)
 
     pack_rel_files = _collect_pack_and_scenario_files(resolved_root, pack_id, scenario_id)
     pack_hashes: dict[str, str] = {}

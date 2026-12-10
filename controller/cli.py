@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from controller.config import HARNESS_IDS, ValidationError, validate_all
+from controller.orchestrator import OrchestrationError, orchestrate_run
 from controller.packager import compute_pack_digest, deploy_harness, package_harness
 from controller.runner import (
     RunnerError,
@@ -106,6 +107,24 @@ def build_parser() -> argparse.ArgumentParser:
     p_cmd.add_argument("--prompt", required=True)
     p_cmd.add_argument("--interactive", action="store_true")
     p_cmd.add_argument("--execute", action="store_true")
+    p_cmd.add_argument("--usage-output-file", type=Path, default=None)
+
+    for cmd_name, cmd_help in (
+        (
+            "run",
+            "Execute/resume workflow stages, capture usage & handoffs, submit, and advance "
+            "automatically until human approval, intervention, or completion.",
+        ),
+        (
+            "resume",
+            "Resume an interrupted, approved, or reworked workflow from persisted state.",
+        ),
+    ):
+        p_orch = sub.add_parser(cmd_name, help=cmd_help)
+        p_orch.add_argument("--state", type=Path, required=True)
+        p_orch.add_argument("--prompt", default=None)
+        p_orch.add_argument("--artifacts-dir", type=Path, default=None)
+        p_orch.add_argument("--max-stages", type=int, default=None)
 
     return parser
 
@@ -213,6 +232,7 @@ def main(argv: list[str] | None = None) -> int:
                     workspace_dir=workspace,
                     prompt=args.prompt,
                     agent=agent,
+                    usage_output_file=args.usage_output_file,
                 )
                 print(json.dumps(result, indent=2))
             else:
@@ -221,6 +241,7 @@ def main(argv: list[str] | None = None) -> int:
                     prompt=args.prompt,
                     agent=agent,
                     interactive=args.interactive,
+                    usage_output_file=args.usage_output_file,
                 )
                 payload = {
                     "stage": args.stage,
@@ -230,7 +251,29 @@ def main(argv: list[str] | None = None) -> int:
                 }
                 print(json.dumps(payload, indent=2))
             return 0
-    except (ValidationError, WorkflowError, RunnerError, json.JSONDecodeError) as exc:
+
+        if args.command in {"run", "resume"}:
+            result = orchestrate_run(
+                args.state.resolve(),
+                task_prompt=args.prompt,
+                artifacts_dir=args.artifacts_dir,
+                max_stages=args.max_stages,
+            )
+            print(json.dumps(result, indent=2))
+            ok_outcomes = {
+                "completed",
+                "paused_for_approval",
+                "paused_human_led",
+                "paused_max_stages",
+            }
+            return 0 if result["outcome"] in ok_outcomes else 1
+    except (
+        ValidationError,
+        WorkflowError,
+        RunnerError,
+        OrchestrationError,
+        json.JSONDecodeError,
+    ) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
