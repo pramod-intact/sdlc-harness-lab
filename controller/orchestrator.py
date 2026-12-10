@@ -24,6 +24,7 @@ from controller.runner import (
     resolve_stage_agent,
 )
 from controller.workflow import (
+    ALLOWED_HANDOFF_STATUSES,
     REQUIRED_HANDOFF_FIELDS,
     HandoffValidationError,
     SecurityBlockerError,
@@ -38,6 +39,8 @@ from controller.workflow import (
 )
 
 StageExecutor = Callable[..., dict[str, Any]]
+
+MAX_MALFORMED_HANDOFF_RETRIES = 2
 
 _FENCED_JSON_RE = re.compile(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", re.IGNORECASE)
 
@@ -61,23 +64,56 @@ def _build_stage_prompt(
     task_prompt: str,
     harness_mode: str,
     previous_summary: str | None = None,
+    validation_error: str | None = None,
 ) -> str:
     role_hint = agent_role or "human"
+    allowed_statuses = ", ".join(f'"{s}"' for s in sorted(ALLOWED_HANDOFF_STATUSES))
+    example_handoff = json.dumps(
+        {
+            "stage": stage,
+            "agent_role": role_hint,
+            "status": "completed",
+            "summary": f"Completed {stage} stage work.",
+            "files_changed": ["path/to/file.py"],
+            "checks_run": ["pytest:pass"],
+            "open_risks": [],
+        },
+        indent=2,
+    )
     lines = [
         f"Task: {task_prompt}",
         f"Active SDLC stage: {stage} (mode: {harness_mode}, agent_role: {role_hint}).",
     ]
     if previous_summary:
         lines.append(f"Previous stage summary: {previous_summary}")
+    if validation_error:
+        lines.extend(
+            [
+                "",
+                "CORRECTION REQUIRED — your previous handoff failed strict schema validation:",
+                f"Validation error: {validation_error}",
+                "Fix the handoff JSON so it strictly satisfies the schema below.",
+                "",
+            ]
+        )
     lines.extend(
         [
             "Perform only the work appropriate for this stage in the repository.",
             "When finished, include a single fenced ```json``` block containing a valid "
-            "handoff object matching shared/handoff-schema.yaml with fields: "
-            + ", ".join(REQUIRED_HANDOFF_FIELDS)
-            + " (plus optional risk_triggers and security_findings lists).",
+            "handoff object matching shared/handoff-schema.yaml.",
+            "Required fields: " + ", ".join(REQUIRED_HANDOFF_FIELDS) + ".",
+            "Optional list fields: risk_triggers, security_findings.",
+            f"Permitted status enum values (ONLY these three): {allowed_statuses}.",
+            'IMPORTANT: "status": "completed" means you have completed your assigned stage work; '
+            "it does NOT mean human approval has been granted. Human approval is exclusively "
+            'controlled by the external controller. NEVER use "complete", "needs_approval", '
+            '"needs_human_approval", "awaiting_approval", or "approved".',
             f'Set "stage": "{stage}" and "agent_role": "{role_hint}".',
             "Do not fabricate test results or claim approvals.",
+            "Valid JSON handoff example:",
+            "```json",
+            example_handoff,
+            "```",
         ]
     )
     return "\n".join(lines)
@@ -216,6 +252,46 @@ def _previous_stage_summary(state: dict[str, Any]) -> str | None:
     return None
 
 
+def _last_stage_validation_error(state: dict[str, Any], stage: str) -> str | None:
+    """Return the most recent persisted validation error for a stage (v0.1.1+ compatible)."""
+    entry = state["stage_states"].get(stage) or {}
+    direct = entry.get("last_validation_error")
+    if isinstance(direct, str) and direct.strip():
+        return direct.strip()
+    for event in reversed(state.get("history", [])):
+        if event.get("stage") != stage:
+            continue
+        if event.get("event") == "stage_submitted":
+            return None
+        if event.get("event") == "stage_handoff_malformed":
+            err = event.get("error")
+            if isinstance(err, str) and err.strip():
+                return err.strip()
+    return None
+
+
+def _next_execution_attempt(state_path: Path, stage: str) -> int:
+    """Increment and persist the monotonic per-stage execution attempt counter."""
+    state = load_state(state_path)
+    entry = state["stage_states"][stage]
+    prior_hist = sum(
+        1
+        for ev in state.get("history", [])
+        if ev.get("stage") == stage
+        and ev.get("event")
+        in {"stage_execution_failed", "stage_handoff_malformed", "stage_submitted"}
+    )
+    current = max(
+        int(entry.get("execution_attempts", 0)),
+        int(entry.get("attempt", 0)),
+        prior_hist,
+    )
+    next_attempt = current + 1
+    entry["execution_attempts"] = next_attempt
+    save_state(state_path, state)
+    return next_attempt
+
+
 def orchestrate_run(
     state_path: Path,
     *,
@@ -223,6 +299,7 @@ def orchestrate_run(
     artifacts_dir: Path | None = None,
     executor: StageExecutor | None = None,
     max_stages: int | None = None,
+    max_malformed_retries: int = MAX_MALFORMED_HANDOFF_RETRIES,
 ) -> dict[str, Any]:
     """Run or resume a workflow until completion, human approval gate, or error.
 
@@ -389,36 +466,82 @@ def orchestrate_run(
             }
 
         agent = resolve_stage_agent(state["harness_mode"], state["agents"], stage)
-        attempt = int(entry["attempt"]) + 1
-        unique = f"{stage}-attempt{attempt}-{_utc_stamp()}-{uuid.uuid4().hex[:8]}"
-
         usage_dir = resolved_artifacts / "usage"
         outputs_dir = resolved_artifacts / "outputs"
         handoffs_dir = resolved_artifacts / "handoffs"
         for d in (usage_dir, outputs_dir, handoffs_dir):
             d.mkdir(parents=True, exist_ok=True)
 
-        usage_file = usage_dir / f"{unique}.json"
-        output_file = outputs_dir / f"{unique}.stdout.txt"
-        handoff_file = handoffs_dir / f"{unique}.handoff.json"
+        # Carry forward any prior validation error for manual recovery, and persist
+        # automatic retry budget so repeated resumes cannot reset retries indefinitely.
+        validation_error = _last_stage_validation_error(state, stage)
+        retries_used = int(entry.get("malformed_handoff_retries_used", 0))
+        handoff: dict[str, Any] | None = None
+        handoff_file: Path | None = None
 
-        prompt = _build_stage_prompt(
-            stage=stage,
-            agent_role=agent,
-            task_prompt=effective_prompt,
-            harness_mode=state["harness_mode"],
-            previous_summary=_previous_stage_summary(state),
-        )
+        while True:
+            attempt = _next_execution_attempt(resolved_state, stage)
+            unique = f"{stage}-attempt{attempt}-{_utc_stamp()}-{uuid.uuid4().hex[:8]}"
+            usage_file = usage_dir / f"{unique}.json"
+            output_file = outputs_dir / f"{unique}.stdout.txt"
+            handoff_file = handoffs_dir / f"{unique}.handoff.json"
 
-        try:
-            exec_result = run_executor(
-                workspace_dir=workspace_dir,
-                prompt=prompt,
-                agent=agent,
-                usage_output_file=usage_file,
+            prompt = _build_stage_prompt(
+                stage=stage,
+                agent_role=agent,
+                task_prompt=effective_prompt,
+                harness_mode=state["harness_mode"],
+                previous_summary=_previous_stage_summary(state),
+                validation_error=validation_error,
             )
-        except RunnerError as exc:
-            usage_evidence = load_usage_evidence(usage_file)
+
+            try:
+                exec_result = run_executor(
+                    workspace_dir=workspace_dir,
+                    prompt=prompt,
+                    agent=agent,
+                    usage_output_file=usage_file,
+                )
+            except RunnerError as exc:
+                usage_evidence = load_usage_evidence(usage_file)
+                _record_usage_entry(
+                    resolved_state,
+                    stage=stage,
+                    attempt=attempt,
+                    agent=agent,
+                    usage_file=usage_file,
+                    output_file=output_file,
+                    usage_evidence=usage_evidence,
+                )
+                state = load_state(resolved_state)
+                state["history"].append(
+                    {
+                        "timestamp": datetime.now(UTC).isoformat(),
+                        "event": "stage_execution_failed",
+                        "stage": stage,
+                        "attempt": attempt,
+                        "agent": agent,
+                        "error": str(exc),
+                        "usage_status": usage_evidence["status"],
+                    }
+                )
+                save_state(resolved_state, state)
+                return {
+                    "outcome": "failed_invocation",
+                    "run_id": state["run_id"],
+                    "harness_id": state["harness_id"],
+                    "stage": stage,
+                    "attempt": attempt,
+                    "agent": agent,
+                    "error": str(exc),
+                    "usage_evidence": usage_evidence,
+                    "executed_stages": executed_stages,
+                    "state_path": str(resolved_state),
+                }
+
+            raw_stdout = str(exec_result.get("stdout", ""))
+            output_file.write_text(raw_stdout, encoding="utf-8")
+            usage_evidence = exec_result.get("usage_evidence") or load_usage_evidence(usage_file)
             _record_usage_entry(
                 resolved_state,
                 stage=stage,
@@ -428,76 +551,61 @@ def orchestrate_run(
                 output_file=output_file,
                 usage_evidence=usage_evidence,
             )
-            state = load_state(resolved_state)
-            state["history"].append(
-                {
-                    "timestamp": datetime.now(UTC).isoformat(),
-                    "event": "stage_execution_failed",
+
+            try:
+                handoff = extract_handoff_from_output(raw_stdout, expected_stage=stage)
+                break
+            except HandoffValidationError as exc:
+                validation_error = str(exc)
+                state = load_state(resolved_state)
+                stage_entry = state["stage_states"][stage]
+                stage_entry["last_validation_error"] = validation_error
+                stage_entry["malformed_handoff_count"] = (
+                    int(stage_entry.get("malformed_handoff_count", 0)) + 1
+                )
+                state["history"].append(
+                    {
+                        "timestamp": datetime.now(UTC).isoformat(),
+                        "event": "stage_handoff_malformed",
+                        "stage": stage,
+                        "attempt": attempt,
+                        "retry_number": retries_used,
+                        "agent": agent,
+                        "output_file": str(output_file),
+                        "error": validation_error,
+                    }
+                )
+                save_state(resolved_state, state)
+                if retries_used < max_malformed_retries:
+                    retries_used += 1
+                    stage_entry["malformed_handoff_retries_used"] = retries_used
+                    save_state(resolved_state, state)
+                    continue
+                stage_entry["malformed_handoff_retries_used"] = retries_used
+                save_state(resolved_state, state)
+                return {
+                    "outcome": "failed_malformed_handoff",
+                    "run_id": state["run_id"],
+                    "harness_id": state["harness_id"],
                     "stage": stage,
                     "attempt": attempt,
-                    "agent": agent,
-                    "error": str(exc),
-                    "usage_status": usage_evidence["status"],
-                }
-            )
-            save_state(resolved_state, state)
-            return {
-                "outcome": "failed_invocation",
-                "run_id": state["run_id"],
-                "harness_id": state["harness_id"],
-                "stage": stage,
-                "agent": agent,
-                "error": str(exc),
-                "usage_evidence": usage_evidence,
-                "executed_stages": executed_stages,
-                "state_path": str(resolved_state),
-            }
-
-        raw_stdout = str(exec_result.get("stdout", ""))
-        output_file.write_text(raw_stdout, encoding="utf-8")
-        usage_evidence = exec_result.get("usage_evidence") or load_usage_evidence(usage_file)
-        _record_usage_entry(
-            resolved_state,
-            stage=stage,
-            attempt=attempt,
-            agent=agent,
-            usage_file=usage_file,
-            output_file=output_file,
-            usage_evidence=usage_evidence,
-        )
-
-        try:
-            handoff = extract_handoff_from_output(raw_stdout, expected_stage=stage)
-        except HandoffValidationError as exc:
-            state = load_state(resolved_state)
-            state["history"].append(
-                {
-                    "timestamp": datetime.now(UTC).isoformat(),
-                    "event": "stage_handoff_malformed",
-                    "stage": stage,
-                    "attempt": attempt,
+                    "retries_attempted": retries_used,
                     "agent": agent,
                     "output_file": str(output_file),
-                    "error": str(exc),
+                    "error": validation_error,
+                    "usage_evidence": usage_evidence,
+                    "executed_stages": executed_stages,
+                    "state_path": str(resolved_state),
                 }
-            )
-            save_state(resolved_state, state)
-            return {
-                "outcome": "failed_malformed_handoff",
-                "run_id": state["run_id"],
-                "harness_id": state["harness_id"],
-                "stage": stage,
-                "agent": agent,
-                "output_file": str(output_file),
-                "error": str(exc),
-                "usage_evidence": usage_evidence,
-                "executed_stages": executed_stages,
-                "state_path": str(resolved_state),
-            }
 
+        assert handoff is not None and handoff_file is not None
         handoff_file.write_text(
             json.dumps(handoff, indent=2, sort_keys=True) + "\n", encoding="utf-8"
         )
+        state = load_state(resolved_state)
+        state["stage_states"][stage]["last_validation_error"] = None
+        state["stage_states"][stage]["malformed_handoff_retries_used"] = 0
+        save_state(resolved_state, state)
         submit_stage(resolved_state, stage=stage, handoff=handoff)
         executed_stages.append(stage)
         stages_processed += 1

@@ -337,3 +337,195 @@ def test_harness_a_human_led_and_cli_run_resume(
     assert rc2 == 0
     out2 = json.loads(capsys.readouterr().out)
     assert out2["outcome"] == "completed"
+
+
+@pytest.mark.parametrize("bad_status", ["complete", "needs_approval", "needs_human_approval"])
+def test_observed_invalid_handoff_statuses_rejected_and_retried(
+    tmp_path: Path, bad_status: str
+) -> None:
+    repo = _make_fixture_repo(tmp_path)
+    ws = tmp_path / f"ws-{bad_status}"
+    ws.mkdir()
+    (ws / "calc.py").write_text("x = 1\n", encoding="utf-8")
+    state_path = tmp_path / "persistent" / f"wf-{bad_status}.json"
+
+    init_run(
+        manifest_path=repo / "harnesses" / "C" / "manifest.yaml",
+        workspace_dir=ws,
+        state_path=state_path,
+        run_id=f"wf-{bad_status}",
+        repo_root=repo,
+    )
+
+    prompts_seen: list[str] = []
+
+    def _retry_exec(
+        *,
+        workspace_dir: Path,
+        prompt: str,
+        agent: str | None = None,
+        usage_output_file: Path | None = None,
+        **_: Any,
+    ) -> dict[str, Any]:
+        prompts_seen.append(prompt)
+        assert '"blocked", "completed", "needs_rework"' in prompt
+        assert "does NOT mean human approval" in prompt
+        assert "Valid JSON handoff example:" in prompt
+        if usage_output_file is not None:
+            usage_output_file.parent.mkdir(parents=True, exist_ok=True)
+            usage_output_file.write_text(
+                json.dumps({"input_tokens": 10 * len(prompts_seen), "output_tokens": 5}),
+                encoding="utf-8",
+            )
+        status_val = bad_status if len(prompts_seen) == 1 else "completed"
+        payload = {
+            "stage": "requirements",
+            "agent_role": agent or "analyst",
+            "status": status_val,
+            "summary": "Spec done",
+            "files_changed": ["calc.py"],
+            "checks_run": ["pytest:pass"],
+            "open_risks": [],
+        }
+        return {
+            "command": ["copilot"],
+            "returncode": 0,
+            "stdout": f"```json\n{json.dumps(payload)}\n```",
+            "stderr": "",
+            "usage_evidence": load_usage_evidence(usage_output_file),
+        }
+
+    res = orchestrate_run(state_path, task_prompt="Build calculator", executor=_retry_exec)
+    assert res["outcome"] == "paused_for_approval"
+    assert res["stage"] == "requirements"
+    assert len(prompts_seen) == 2
+    assert bad_status in prompts_seen[1]
+    assert "CORRECTION REQUIRED" in prompts_seen[1]
+
+    persisted = load_state(state_path)
+    assert persisted["stage_states"]["requirements"]["execution_attempts"] == 2
+    assert persisted["stage_states"]["requirements"]["last_validation_error"] is None
+    assert len(persisted["usage_records"]) == 2
+    assert [u["attempt"] for u in persisted["usage_records"]] == [1, 2]
+    assert "attempt1" in persisted["usage_records"][0]["output_file"]
+    assert "attempt2" in persisted["usage_records"][1]["output_file"]
+
+
+def test_malformed_handoff_retry_exhaustion_and_v011_flow_c_resume(tmp_path: Path) -> None:
+    repo = _make_fixture_repo(tmp_path)
+    ws = tmp_path / "ws-exhaust"
+    ws.mkdir()
+    (ws / "calc.py").write_text("x = 1\n", encoding="utf-8")
+    state_path = tmp_path / "persistent" / "wf-exhaust.json"
+
+    init_run(
+        manifest_path=repo / "harnesses" / "C" / "manifest.yaml",
+        workspace_dir=ws,
+        state_path=state_path,
+        run_id="wf-exhaust",
+        repo_root=repo,
+    )
+
+    # Simulate Flow C already having 5 approved stages completed and failing on release (v0.1.1)
+    state = load_state(state_path)
+    for st in ("requirements", "architecture", "implementation", "testing", "security_review"):
+        state["stage_states"][st]["status"] = "completed"
+        state["stage_states"][st]["attempt"] = 1
+    state["current_stage_index"] = 5
+    state["task_prompt"] = "Build calculator"
+    state["history"].append(
+        {
+            "timestamp": "2026-12-10T17:00:00+00:00",
+            "event": "stage_handoff_malformed",
+            "stage": "release",
+            "attempt": 1,
+            "agent": "release-coordinator",
+            "output_file": "/tmp/prev.txt",
+            "error": "Handoff status 'needs_human_approval' must be one of "
+            "['blocked', 'completed', 'needs_rework']",
+        }
+    )
+    state_path.write_text(json.dumps(state, indent=2), encoding="utf-8")
+
+    bad_seq = ["complete", "needs_approval", "needs_human_approval"]
+    seen_prompts: list[str] = []
+
+    def _always_bad(
+        *,
+        workspace_dir: Path,
+        prompt: str,
+        agent: str | None = None,
+        usage_output_file: Path | None = None,
+        **_: Any,
+    ) -> dict[str, Any]:
+        idx = len(seen_prompts)
+        seen_prompts.append(prompt)
+        payload = {
+            "stage": "release",
+            "agent_role": agent or "release-coordinator",
+            "status": bad_seq[idx],
+            "summary": "Release ready",
+            "files_changed": ["calc.py"],
+            "checks_run": ["pytest:pass"],
+            "open_risks": [],
+        }
+        return {
+            "command": ["copilot"],
+            "returncode": 0,
+            "stdout": f"```json\n{json.dumps(payload)}\n```",
+            "stderr": "",
+            "usage_evidence": load_usage_evidence(usage_output_file),
+        }
+
+    # 1) Exhausts initial attempt + 2 corrective retries (3 calls), starting at attempt 2
+    res = orchestrate_run(state_path, executor=_always_bad)
+    assert res["outcome"] == "failed_malformed_handoff"
+    assert res["stage"] == "release"
+    assert res["retries_attempted"] == 2
+    assert res["attempt"] == 4
+    assert len(seen_prompts) == 3
+    # First resumed prompt carried forward v0.1.1's prior 'needs_human_approval' error!
+    assert "needs_human_approval" in seen_prompts[0]
+    assert "complete" in seen_prompts[1]
+    assert "needs_approval" in seen_prompts[2]
+
+    persisted = load_state(state_path)
+    assert persisted["current_stage_index"] == 5  # Did NOT repeat prior 5 stages
+    assert [u["attempt"] for u in persisted["usage_records"]] == [2, 3, 4]
+    assert persisted["stage_states"]["release"]["malformed_handoff_count"] == 3
+    assert "needs_human_approval" in persisted["stage_states"]["release"]["last_validation_error"]
+
+    # 2) Subsequent manual recovery passes the actual last validation error and succeeds
+    recovery_prompts: list[str] = []
+
+    def _recover_exec(
+        *,
+        workspace_dir: Path,
+        prompt: str,
+        agent: str | None = None,
+        usage_output_file: Path | None = None,
+        **_: Any,
+    ) -> dict[str, Any]:
+        recovery_prompts.append(prompt)
+        payload = {
+            "stage": "release",
+            "agent_role": agent or "release-coordinator",
+            "status": "completed",
+            "summary": "Release ready",
+            "files_changed": ["calc.py"],
+            "checks_run": ["pytest:pass"],
+            "open_risks": [],
+        }
+        return {
+            "command": ["copilot"],
+            "returncode": 0,
+            "stdout": f"```json\n{json.dumps(payload)}\n```",
+            "stderr": "",
+            "usage_evidence": load_usage_evidence(usage_output_file),
+        }
+
+    ok = orchestrate_run(state_path, executor=_recover_exec)
+    assert ok["outcome"] == "paused_for_approval"
+    assert ok["stage"] == "release"
+    assert "needs_human_approval" in recovery_prompts[0]
+    assert load_state(state_path)["stage_states"]["release"]["execution_attempts"] == 5
