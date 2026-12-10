@@ -142,7 +142,8 @@ def detect_workspace(cwd: Path) -> dict[str, Any]:
     if manifest_path.is_file():
         try:
             dm = json.loads(manifest_path.read_text(encoding="utf-8"))
-            harness_id = dm.get("harness_id")
+            raw_hid = dm.get("harness_id")
+            harness_id = str(raw_hid).strip().upper() if raw_hid else None
             harness_version = dm.get("harness_version", "unavailable")
             harness_mode = dm.get("harness_mode", "unavailable")
             policy_mode = dm.get("policy_mode", "unavailable")
@@ -243,12 +244,19 @@ def select_bench_run(
         ).fetchone()
         if row is None:
             return None, [f"Requested run_id '{explicit_run_id}' not found in SDLC Bench DB"]
-        return dict(row), notes
+        row_dict = dict(row)
+        row_cfg = str(row_dict.get("config_id") or "").strip().lower()
+        if row_cfg != harness_id.strip().lower():
+            return None, [
+                f"Requested run_id '{explicit_run_id}' belongs to harness "
+                f"'{row_dict.get('config_id')}', not '{harness_id}'"
+            ]
+        return row_dict, notes
 
     rows = [
         dict(r)
         for r in conn.execute(
-            "SELECT * FROM experiment_runs WHERE config_id = ? AND synthetic = 0 "
+            "SELECT * FROM experiment_runs WHERE LOWER(config_id) = LOWER(?) AND synthetic = 0 "
             "ORDER BY started_at DESC",
             (harness_id,),
         ).fetchall()
@@ -394,7 +402,7 @@ def locate_controller_state(
             continue
         if not isinstance(data, dict) or "stage_states" not in data or "workspace_dir" not in data:
             continue
-        if data.get("harness_id") != harness_id:
+        if str(data.get("harness_id") or "").strip().upper() != harness_id.strip().upper():
             continue
         if str(Path(data["workspace_dir"]).resolve()) != ws_resolved:
             continue

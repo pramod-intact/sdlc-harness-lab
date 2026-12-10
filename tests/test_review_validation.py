@@ -647,6 +647,38 @@ def test_targeted_checks_correlation_recovery_flow_a_usage_and_ambiguity(tmp_pat
     assert rep_amb["telemetry"]["categories"]["controller_state"]["status"] == "INCONSISTENT"
 
 
+def test_lowercase_sdlc_bench_config_ids_all_four_harnesses(tmp_path: Path) -> None:
+    """SDLC Bench v0.1.0 stores lowercase config_id ('a','b','c','d'); both auto & explicit work."""
+    db = _make_db(tmp_path / "db-lower")
+    for h in ("A", "B", "C", "D"):
+        _insert_run(db, f"run_{h.lower()}_001", h.lower(), scenario="calc-rehearsal")
+
+    for h in ("A", "B", "C", "D"):
+        ws = _make_workspace(tmp_path / f"ws-{h.lower()}", h)
+        persist = tmp_path / f"persist-{h.lower()}"
+        persist.mkdir()
+        # Automatic selection must match lowercase config_id
+        rep_auto, _, _ = REV.generate_review(cwd=ws, db_path=str(db), persist_root=persist)
+        assert rep_auto["identification"]["bench_run_id"] == f"run_{h.lower()}_001"
+        assert rep_auto["identification"]["harness_id"] == h
+
+        # Explicit --run-id for matching harness succeeds
+        rep_exp, _, _ = REV.generate_review(
+            cwd=ws, run_id=f"run_{h.lower()}_001", db_path=str(db), persist_root=persist
+        )
+        assert rep_exp["identification"]["bench_run_id"] == f"run_{h.lower()}_001"
+
+        # Explicit --run-id belonging to a different harness must be rejected
+        other = "a" if h != "A" else "d"
+        rep_wrong, _, _ = REV.generate_review(
+            cwd=ws, run_id=f"run_{other}_001", db_path=str(db), persist_root=persist
+        )
+        assert rep_wrong["identification"]["bench_run_id"] == "unavailable"
+        assert rep_wrong["verdict"]["verdict"] == "INSUFFICIENT EVIDENCE"
+        notes = rep_wrong["identification"]["selection_notes"]
+        assert any("belongs to harness" in n for n in notes)
+
+
 def test_missing_controller_state_and_fail_verdict(tmp_path: Path) -> None:
     ws = _make_workspace(tmp_path, "C", with_calc=False)
     db = _make_db(tmp_path)
