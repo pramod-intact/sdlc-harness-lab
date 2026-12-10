@@ -23,6 +23,27 @@ STAGE_TO_SPECIALIST_AGENT: dict[str, str] = {
     "release": "release-coordinator",
 }
 
+# Scoped non-interactive tool execution policy for autonomous/specialist runs (B/C/D).
+# Strictly separate from SDLC stage approval policies (policies/approval-*.yaml).
+# Operational control only, NOT a security sandbox (same-UID shell commands remain
+# bounded by OS/container isolation). Deny rules always take precedence over allow rules.
+DEFAULT_NONINTERACTIVE_ALLOW_TOOLS: tuple[str, ...] = (
+    "read",
+    "write",
+    "shell",
+)
+DEFAULT_NONINTERACTIVE_DENY_TOOLS: tuple[str, ...] = (
+    "shell(git push)",
+    "shell(git reset)",
+    "shell(git clean)",
+    "shell(gh)",
+    "shell(sudo)",
+    "shell(rm)",
+    "shell(curl)",
+    "shell(wget)",
+    "url",
+)
+
 
 class RunnerError(RuntimeError):
     """Raised when native Copilot CLI invocation cannot run or fails."""
@@ -65,8 +86,17 @@ def build_copilot_command(
     output_format: str = "json",
     trust_folder: bool = True,
     usage_output_file: Path | None = None,
+    allow_tools: tuple[str, ...] | None = None,
+    deny_tools: tuple[str, ...] | None = None,
 ) -> list[str]:
-    """Construct a verified native ``copilot`` CLI invocation (Copilot CLI 1.0.x)."""
+    """Construct a verified native ``copilot`` CLI invocation (Copilot CLI 1.0.x).
+
+    Interactive mode (Harness A) preserves human-led permission prompts and emits no
+    tool pre-approval flags. Non-interactive mode (Harnesses B/C/D) applies the
+    explicit scoped allow/deny tool policy so directory creation, file writes,
+    builds, linting, and tests work without granting unrestricted ``--allow-all``
+    permissions.
+    """
     cmd = ["copilot", "-C", str(workspace_dir)]
     if agent:
         cmd.extend(["--agent", agent])
@@ -77,6 +107,16 @@ def build_copilot_command(
     else:
         if trust_folder:
             cmd.append("--trust-folder")
+        effective_allow = (
+            DEFAULT_NONINTERACTIVE_ALLOW_TOOLS if allow_tools is None else allow_tools
+        )
+        effective_deny = (
+            DEFAULT_NONINTERACTIVE_DENY_TOOLS if deny_tools is None else deny_tools
+        )
+        for tool in effective_allow:
+            cmd.extend(["--allow-tool", tool])
+        for tool in effective_deny:
+            cmd.extend(["--deny-tool", tool])
         cmd.extend(["--output-format", output_format, "-p", prompt])
     return cmd
 

@@ -494,6 +494,37 @@ def test_copilot_runner_verified_command_and_no_simulation(
     assert "--agent" in cmd and "analyst" in cmd
     assert "--trust-folder" in cmd
     assert "-p" in cmd
+    # Never grant blanket unrestricted tool permissions
+    assert "--allow-all" not in cmd
+    assert "--allow-all-tools" not in cmd
+    assert "--yolo" not in cmd
+    # Scoped non-interactive allow & deny rules present
+    pairs = list(zip(cmd, cmd[1:], strict=False))
+    assert ("--allow-tool", "read") in pairs
+    assert ("--allow-tool", "write") in pairs
+    assert ("--allow-tool", "shell") in pairs
+    assert ("--deny-tool", "shell(git push)") in pairs
+    assert ("--deny-tool", "shell(rm)") in pairs
+    assert ("--deny-tool", "shell(gh)") in pairs
+    assert ("--deny-tool", "shell(sudo)") in pairs
+    assert ("--deny-tool", "url") in pairs
+
+    # Interactive mode (Harness A) preserves human-led prompts with zero pre-approvals
+    interactive_cmd = build_copilot_command(
+        workspace_dir=tmp_path,
+        prompt="Human-led task",
+        agent=None,
+        interactive=True,
+    )
+    assert "-i" in interactive_cmd
+    assert "--allow-tool" not in interactive_cmd
+    assert "--deny-tool" not in interactive_cmd
+    assert "--allow-all-tools" not in interactive_cmd
+
+    # C and D resolve identical non-interactive tool permission flags for the same stage
+    cmd_c = build_copilot_command(workspace_dir=tmp_path, prompt="Stage", agent="developer")
+    cmd_d = build_copilot_command(workspace_dir=tmp_path, prompt="Stage", agent="developer")
+    assert cmd_c == cmd_d
 
     monkeypatch.setattr("controller.runner.shutil.which", lambda _: None)
     with pytest.raises(RunnerError):

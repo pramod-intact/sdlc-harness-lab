@@ -1,6 +1,6 @@
 [project]
 name = "sdlc-harness-lab"
-version = "0.1.0"
+version = "0.1.1"
 description = "Four reusable, stack-independent GitHub Copilot CLI SDLC harnesses with a separate WeatherFlow benchmark application pack."
 requires-python = ">=3.12,<3.13"
 dependencies = [
