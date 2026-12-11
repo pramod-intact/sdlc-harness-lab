@@ -1,0 +1,90 @@
+{
+  "schema_version": "1.0",
+  "handover_version": "1.2",
+  "generated_at_utc": "2026-12-11T00:20:30.617269+00:00",
+  "product_spec_version": "1.1",
+  "application_snapshot_baseline": "1.2",
+  "pinned_toolchain": {
+    "dotnet_sdk": "10.0.405",
+    "node_js": "22.24.0",
+    "npm": "10.9.9",
+    "python": "3.12.16",
+    "uv": "0.13.13",
+    "controller_commit": "d03854a1d2e96def6325d64c5d35ee823cf5f26b",
+    "sdlc_bench_tag": "v0.1.0"
+  },
+  "start_here_sha256": "4a45cb4fdabf4be32b41e0706985b59a430e840e874df3b38c03b0eddd4335e6",
+  "packages": {
+    "01-pilot-deployment.zip": {
+      "archive": "01-pilot-deployment.zip",
+      "security_classification": "AGENT_SAFE_PILOT_ONLY",
+      "size_bytes": 7382,
+      "archive_sha256": "131348358bf6620c8b7fe69f3947a4f98c4d5ce992251acd14e4ca185455db52",
+      "file_count": 7,
+      "files_sha256": {
+        "devcontainer.json": "346da5c2482027c093087821b2f1fa21c9e3862206e656a810483eaeb3af4c19",
+        "pilot-rehearsal-ledger/README.md": "236419cd69c76ad5a3a244b5d86fa46fc731ce33263b3f5579f222f965e1d7e9",
+        "pilot-rehearsal-ledger/scenarios/PILOT-S01.md": "8226c60027d14d8af4151b8e60466c5402112b77b29251038649113e1fa23582",
+        "pilot-rehearsal-ledger/scenarios/PILOT-S02.md": "441e20461da984d93e179f0acc6373aeb2e8c5adef9bdbda4c866f7fd714dc96",
+        "pilot-rehearsal-ledger/scenarios/PILOT-S03.md": "3ad4cd2e426782bdfdf6ded360e5349f7386c7b91e6417da8b294ec9896248e6",
+        "pilot-stack.yaml": "5e4420674b3afcc59c3847eac17236ad559d11ce9ae234d18851bf4909736e88",
+        "package-manifest.json": "590ac4bf6a058b436d21441e80ecf96b070b7cdc90350684bafeb086bfeaae02"
+      }
+    },
+    "02-organiser-orchestration.zip": {
+      "archive": "02-organiser-orchestration.zip",
+      "security_classification": "ORGANISER_ONLY",
+      "size_bytes": 101921,
+      "archive_sha256": "074ae7d3136536bf62deb18476667b7a41c327cb798091da9324c296ea398d29",
+      "file_count": 19,
+      "files_sha256": {
+        "docs/BENCHMARK_PROTOCOL_FREEZE_PROPOSAL.md": "3a5ffa7111234549bd1f2793f2b09a839624276c20e3b3c11df0148ab3d694aa",
+        "docs/COMPATIBILITY_DECISIONS.md": "054c506e44c45b90ed884643a30058e0b0a3448ae0a4245f0907624384730496",
+        "docs/INFRASTRUCTURE_COMPATIBILITY.md": "9a8ff5998185648334dbac4ecf34e14621bf1551cadb6de66f50cf655debf9d1",
+        "docs/ISOLATION_AND_DEADLINE_SAFEGUARDS.md": "a94a49d63dd3e0b65f14a9a742f93802a61ac9057eb187812d41eb55e04be743",
+        "docs/PILOT_DEPLOYMENT_RUNBOOK.md": "19c7cbd603e9b963f41241b497f4c34b2844bc1016a02110e196092321fb3a78",
+        "evidence/synthetic-bench-verification.json": "e91387cb469b1660afadcfe949f29b200ed2fc05b77a11eb32c3148bb2760960",
+        "formal-configs/devcontainer.json": "75c711548c9c84e9d343f14b2dddc66582e70b3da3da78b6d3be117070037a97",
+        "formal-configs/stack.yaml": "449bfa6f9c43c2c7d2100a6dbc314666b38891931e666417ca0f1f8392ab9daf",
+        "pilot-preflight.sh": "b729ef03a38f709bae9ea53be095a71332aff19b716ec7939efc3d35b08ea4fc",
+        "restore-permissions.sh": "b5d03dce8e67828a363fa3366275fda6b4485a33e11c41f752e5749e20afb006",
+        "scripts/calibration_timer.py": "19fc99792713e04b4ac2d6ed92955bc7371cffcb0972daba965009e853657db4",
+        "scripts/verify_copilot_isolation.sh": "7fedcc3d86e82e1854dc115286233a53df22737aa9833ece4b4101ce847045a1",
+        "transition-prototype/ISOLATION_AND_RECOVERY.md": "0f26d151b0cf18c0f60058ee44438fc2d7470e67353abf9c1d48c22fbe02552e",
+        "transition-prototype/pyproject.toml": "9d03247c05c1205e32b2c3fe72d5d398489daeaa18f77eae56ddd68fcabe2765",
+        "transition-prototype/scripts/verify_linux_containment.sh": "5f41959baa23757df7674ab0b92cde04697a6e41606f8f6a56b874a50ad2c048",
+        "transition-prototype/src/wf_transition/__init__.py": "a639fdd839c67797e759073d46e3812e0b39411295bda570d349e913d721ac33",
+        "transition-prototype/src/wf_transition/cli.py": "ecec63f7c11bd4b0832978b35f8356f566474ced11f330d95edd7565b36a3225",
+        "transition-prototype/src/wf_transition/orchestrator.py": "2e4df080d3d79b9e4b79cd01c9328b7bac0ec1122857b82dfff4029386ee9e3f",
+        "package-manifest.json": "e5531e1d2843d64cf3d64e5fdfe553ed4cdc76a74b035a58b9b2d6b8d8b92a55"
+      }
+    },
+    "03-independent-evaluator.zip": {
+      "archive": "03-independent-evaluator.zip",
+      "security_classification": "RESTRICTED_EVALUATOR_ONLY",
+      "size_bytes": 126499,
+      "archive_sha256": "bc2f91f37526ed165887ba9a01cbb7e491e987572fb473870423613cf962f5b7",
+      "file_count": 17,
+      "files_sha256": {
+        "evaluator/pyproject.toml": "7f2cc6376cdfd1c26830da2069d62207f333335fa14e8fd4c0b54b8f3adf1b9a",
+        "evaluator/src/wf_eval/__init__.py": "72562cfd90b34e32193c6066291e7d2aa47bbd9f0f54c66105dbc7d069d9904c",
+        "evaluator/src/wf_eval/app_runner.py": "8e5bca43ef74ec2bb33629d2f404f178657b74da544340f7f1800fa1081731f4",
+        "evaluator/src/wf_eval/bench_adapter.py": "5285fa0699968435f9342845e2d7c5ac4a7cae3aa7731d25cfec4f84511e1be7",
+        "evaluator/src/wf_eval/cli.py": "899cbe4bdd10b430a5cf5f1f6ab843b6cef90821e8480bef50e271118cbd913e",
+        "evaluator/src/wf_eval/hidden_fixtures.py": "78818699d6e46cda580d5763d3d085b082115daea51c8b1b3fc9792485231665",
+        "evaluator/src/wf_eval/mock_provider.py": "20d8301acbaf727a6d3a75f83abdb6fdbe575d1b96574636d1f646642a6f2822",
+        "evaluator/src/wf_eval/suites.py": "4bf528959ba3e545eb20a79e9cc1d6d05f488224cffa1cc0400d9cf3f9f8109c",
+        "evaluator/tests/test_evaluator_negative_cases.py": "e9105c890e5306a4163742940fa162a5d71fcf5d77c2e2236d1f2d3619f122f8",
+        "isolated-eval-runner/Dockerfile.trusted-evaluator": "77c9c462d6f914ba4f0dec6deb1148da4b2ddffae8fce7eeb1612c2403778a7b",
+        "isolated-eval-runner/Dockerfile.untrusted-app": "d3068212286bcdf8f7a96e6b1b9fc0878f1ab8a27953b072f1e2ba700bbb2c1f",
+        "isolated-eval-runner/README.md": "e9e31f72d935beb1a1d730e47862ed6e1a7ec72cb2e362288941a58d38474800",
+        "isolated-eval-runner/docker-compose.eval.yml": "3b3ecb9c9a5ca4f89cf3e33521854023e9977d150a6ee74d50940b2176dfe9f6",
+        "isolated-eval-runner/run_isolated_eval.sh": "83c41498c9b4cfef921004163688c97c31052f916be9613d593c9d9dc9058ce7",
+        "isolated-eval-runner/verify_isolation_controls.sh": "522faeeacd02b7a07f85acf25859e2adb4d40aefd8f4245507e32f17bbacc0ad",
+        "restore-permissions.sh": "5342303942fa7228a67e6be4218eec6262c1d79c86c63c06014966d0d7148506",
+        "package-manifest.json": "41942fadb81a8d9c7c94225f4dbd17d75b3d53dd3622c1d4c3d711f79b13263b"
+      }
+    }
+  },
+  "verification": "ALL 3 ARCHIVES EXTRACTED TO FRESH TEMP DIRS: CHECKSUMS, UNIX 0755 MODES, LF LINE ENDINGS, ZERO PERSONAL PATHS, AND PACKAGE ISOLATION VERIFIED PASS"
+}
