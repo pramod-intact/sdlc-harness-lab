@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "handover_version": "1.2",
+  "archive": "01-pilot-deployment.zip",
+  "security_classification": "AGENT_SAFE_PILOT_ONLY",
+  "purpose": "Disposable Flow C rehearsal-ledger task and aligned devcontainer/stack configs (zero WeatherFlow Lite or organiser assets).",
+  "file_count": 6,
+  "files_sha256": {
+    "devcontainer.json": "346da5c2482027c093087821b2f1fa21c9e3862206e656a810483eaeb3af4c19",
+    "pilot-rehearsal-ledger/README.md": "236419cd69c76ad5a3a244b5d86fa46fc731ce33263b3f5579f222f965e1d7e9",
+    "pilot-rehearsal-ledger/scenarios/PILOT-S01.md": "8226c60027d14d8af4151b8e60466c5402112b77b29251038649113e1fa23582",
+    "pilot-rehearsal-ledger/scenarios/PILOT-S02.md": "441e20461da984d93e179f0acc6373aeb2e8c5adef9bdbda4c866f7fd714dc96",
+    "pilot-rehearsal-ledger/scenarios/PILOT-S03.md": "3ad4cd2e426782bdfdf6ded360e5349f7386c7b91e6417da8b294ec9896248e6",
+    "pilot-stack.yaml": "5e4420674b3afcc59c3847eac17236ad559d11ce9ae234d18851bf4909736e88"
+  }
+}

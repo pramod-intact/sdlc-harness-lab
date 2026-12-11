@@ -1,0 +1,15 @@
+# Technical specification v1.0
+React 19, TypeScript, Vite, Vitest; C# .NET 10 ASP.NET Core REST, EF Core SQLite, xUnit, OpenAPI. Browser calls backend only. Exact compatible toolchain versions to be supplied in frozen environment manifest.
+## API
+GET /api/locations/search?query=London -> {"locations":[{"id":"2643743","name":"London","region":"England","country":"United Kingdom","latitude":51.5085,"longitude":-0.1257}]}. Region nullable; other fields required; ID string. Empty results return {"locations":[]}.
+GET /api/weather/current?latitude=51.5085&longitude=-0.1257 -> {"latitude":51.5085,"longitude":-0.1257,"temperature":14.2,"temperatureUnit":"C","weatherCode":2,"condition":"Partly cloudy","humidity":76,"windSpeed":18.4,"windSpeedUnit":"km/h"}. Echo requested coordinates.
+GET /health -> {"status":"healthy"}, HTTP 200 independent of provider.
+HTTP 400 invalid input, 500 unexpected error, 502 provider failure/malformed response, 504 timeout. Problem Details title/status/detail; no sensitive details. Validate finite latitude [-90,90], longitude [-180,180], required numeric coordinates and trimmed search length.
+## Provider and cache
+Open-Meteo geocoding /v1/search: name, count=10, language=en, format=json; weather /v1/forecast: latitude, longitude, current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m; temperature_unit=celsius, wind_speed_unit=kmh. Default HTTPS hosts geocoding-api.open-meteo.com and api.open-meteo.com. Configurable base URLs, timeout default 5 seconds; validate responses; no user-controlled destinations. Map weather codes to readable conditions. File-backed EF Core SQLite, UTC successful retrieval timestamp, geographic key, no stale or failed caching. Schema and architecture delegated.
+## Configuration
+WeatherProvider__GeocodingBaseUrl; WeatherProvider__WeatherBaseUrl; WeatherProvider__TimeoutSeconds; ConnectionStrings__WeatherDb; Evaluation__ClockFile. In explicit Testing environment read evaluator-controlled ISO UTC timestamp file for cache time; production ignores or rejects test clock. System clock otherwise. No TTL override.
+## Execution
+frontend/, backend/, scripts/{setup,build,test,run}.sh, README.md, .gitignore. Scripts noninteractive with meaningful exit codes. Default ports frontend 5173, backend 5080, development mock 9090; configurable. Preserve harness files. README covers prerequisites, setup/build/run/test, configuration, API, cache, attribution, limitations. No generated binaries, local DB, credentials or dependency directories committed. Appropriate CORS, safe SQL and rendering, HTTPS live integration. Tests cover validation, mapping, caching, expiry, isolation, provider failure and frontend interactions; offline; no arbitrary coverage target.
+## UI test identifiers
+Use data-testid: city-search-input, city-search-submit, location-results, location-result, selected-location, weather-temperature, weather-condition, weather-humidity, weather-wind-speed, search-loading, weather-loading, error-message, no-results. Change scenario adds temperature-unit-selector. Accessible names and semantic controls still required.

@@ -1,0 +1,2 @@
+# Execution contract
+Follow assigned harness lifecycle and approval policy. Preserve protected infrastructure. Work only on active scenario. Commit delivered code and report unmet requirements, failed tests and limitations honestly. Do not access other runs or evaluator-only material. Formal budget includes analysis, implementation, testing, review, approvals, rework and delivery. Stop at deadline; no unapproved extensions. Independent evaluation occurs after delivery. Use supplied development provider if available; no hardcoded fixture outputs.

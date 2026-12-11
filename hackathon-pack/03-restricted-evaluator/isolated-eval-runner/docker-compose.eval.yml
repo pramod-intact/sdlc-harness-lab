@@ -1,0 +1,73 @@
+# Two-Container Isolated Evaluation Topology (WeatherFlow Lite WP-07)
+# SECURITY CONTROLS ENFORCED:
+#   - untrusted-app runs as non-root UID 10001:10001, read-only rootfs, cap_drop: ALL, no-new-privileges
+#   - untrusted-app attached ONLY to `internal-eval` (internal: true -> ZERO outbound internet)
+#   - NO privileged mode, NO Docker socket mount, NO organiser credentials/tokens/hidden fixtures
+#   - Ephemeral tmpfs DB & work dir; strict pids/memory/CPU limits
+#   - trusted-evaluator holds hidden fixtures & writes evidence outside untrusted container
+
+networks:
+  internal-eval:
+    driver: bridge
+    internal: true   # Strictly blocks outbound internet / metadata / GitHub / Open-Meteo access
+
+services:
+  untrusted-app:
+    build:
+      context: .
+      dockerfile: Dockerfile.untrusted-app
+    user: "10001:10001"
+    read_only: true
+    privileged: false
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 4g
+    cpus: 2.0
+    networks:
+      - internal-eval
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=512m
+      - /work:rw,nosuid,size=1g
+    volumes:
+      # Exact delivered commit export (read-only, NO .git history, NO organiser files)
+      - "${SUBMISSION_EXPORT_DIR:?Set SUBMISSION_EXPORT_DIR}:/submission:ro"
+      # Pre-populated dependency caches from Stage 1 trusted prep (read-only!)
+      - "${NUGET_CACHE_DIR:?Set NUGET_CACHE_DIR}:/caches/nuget:ro"
+      - "${NPM_CACHE_DIR:?Set NPM_CACHE_DIR}:/caches/npm:ro"
+      # Evaluator-controlled Testing clock file (read-only inside untrusted container)
+      - "${CLOCK_DIR:?Set CLOCK_DIR}:/clock:ro"
+    environment:
+      - DOTNET_CLI_HOME=/tmp/dotnet-home
+      - NUGET_PACKAGES=/caches/nuget
+      - npm_config_cache=/caches/npm
+      - ASPNETCORE_URLS=http://0.0.0.0:5080
+      - ConnectionStrings__WeatherDb=Data Source=/tmp/weatherflow-eval.db
+      - WeatherProvider__GeocodingBaseUrl=http://trusted-evaluator:9091
+      - WeatherProvider__WeatherBaseUrl=http://trusted-evaluator:9091
+      - Evaluation__ClockFile=/clock/test-clock.txt
+    command: ["sleep", "infinity"]
+
+  trusted-evaluator:
+    build:
+      context: ../..
+      dockerfile: wp07-readiness/isolated-eval-runner/Dockerfile.trusted-evaluator
+    user: "10002:10002"
+    privileged: false
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    mem_limit: 4g
+    cpus: 2.0
+    networks:
+      - internal-eval
+    volumes:
+      - "${CLOCK_DIR:?Set CLOCK_DIR}:/clock:rw"
+      - "${EVIDENCE_OUT_DIR:?Set EVIDENCE_OUT_DIR}:/evidence:rw"
+    depends_on:
+      - untrusted-app
+    entrypoint: ["sleep", "infinity"]

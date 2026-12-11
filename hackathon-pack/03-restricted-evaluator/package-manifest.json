@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "handover_version": "1.2",
+  "archive": "03-independent-evaluator.zip",
+  "security_classification": "RESTRICTED_EVALUATOR_ONLY",
+  "purpose": "Independent evaluator, hidden fixtures, negative self-tests, and two-container isolated Docker evaluation runner.",
+  "file_count": 16,
+  "files_sha256": {
+    "evaluator/pyproject.toml": "7f2cc6376cdfd1c26830da2069d62207f333335fa14e8fd4c0b54b8f3adf1b9a",
+    "evaluator/src/wf_eval/__init__.py": "72562cfd90b34e32193c6066291e7d2aa47bbd9f0f54c66105dbc7d069d9904c",
+    "evaluator/src/wf_eval/app_runner.py": "8e5bca43ef74ec2bb33629d2f404f178657b74da544340f7f1800fa1081731f4",
+    "evaluator/src/wf_eval/bench_adapter.py": "5285fa0699968435f9342845e2d7c5ac4a7cae3aa7731d25cfec4f84511e1be7",
+    "evaluator/src/wf_eval/cli.py": "899cbe4bdd10b430a5cf5f1f6ab843b6cef90821e8480bef50e271118cbd913e",
+    "evaluator/src/wf_eval/hidden_fixtures.py": "78818699d6e46cda580d5763d3d085b082115daea51c8b1b3fc9792485231665",
+    "evaluator/src/wf_eval/mock_provider.py": "20d8301acbaf727a6d3a75f83abdb6fdbe575d1b96574636d1f646642a6f2822",
+    "evaluator/src/wf_eval/suites.py": "4bf528959ba3e545eb20a79e9cc1d6d05f488224cffa1cc0400d9cf3f9f8109c",
+    "evaluator/tests/test_evaluator_negative_cases.py": "e9105c890e5306a4163742940fa162a5d71fcf5d77c2e2236d1f2d3619f122f8",
+    "isolated-eval-runner/Dockerfile.trusted-evaluator": "77c9c462d6f914ba4f0dec6deb1148da4b2ddffae8fce7eeb1612c2403778a7b",
+    "isolated-eval-runner/Dockerfile.untrusted-app": "d3068212286bcdf8f7a96e6b1b9fc0878f1ab8a27953b072f1e2ba700bbb2c1f",
+    "isolated-eval-runner/README.md": "e9e31f72d935beb1a1d730e47862ed6e1a7ec72cb2e362288941a58d38474800",
+    "isolated-eval-runner/docker-compose.eval.yml": "3b3ecb9c9a5ca4f89cf3e33521854023e9977d150a6ee74d50940b2176dfe9f6",
+    "isolated-eval-runner/run_isolated_eval.sh": "83c41498c9b4cfef921004163688c97c31052f916be9613d593c9d9dc9058ce7",
+    "isolated-eval-runner/verify_isolation_controls.sh": "522faeeacd02b7a07f85acf25859e2adb4d40aefd8f4245507e32f17bbacc0ad",
+    "restore-permissions.sh": "5342303942fa7228a67e6be4218eec6262c1d79c86c63c06014966d0d7148506"
+  }
+}

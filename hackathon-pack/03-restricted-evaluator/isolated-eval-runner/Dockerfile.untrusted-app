@@ -1,0 +1,27 @@
+# Untrusted Agent Submission Runner Image (WeatherFlow Lite WP-07)
+# Runs strictly as non-root UID 10001 with ZERO organiser secrets, ZERO hidden fixtures,
+# and ZERO outbound network access during build/runtime (network: internal-eval).
+FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    DOTNET_ROOT=/usr/local/dotnet \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    PATH="/usr/local/dotnet:/usr/local/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+
+# Install pinned .NET SDK 10.0.405 and Node.js v22.24.0 (matching formal experiment Codespaces)
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates xz-utils libicu74 libssl3 \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -fsSL https://dot.net/v1/dotnet-install.sh | bash /dev/stdin --version 10.0.405 --install-dir /usr/local/dotnet \
+    && curl -fsSL https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.xz -o /tmp/node.tar.xz \
+    && mkdir -p /usr/local/node \
+    && tar -xJf /tmp/node.tar.xz -C /usr/local/node --strip-components=1 \
+    && rm -f /tmp/node.tar.xz \
+    && groupadd -g 10001 untrusted \
+    && useradd -u 10001 -g 10001 -m -s /bin/sh untrusted \
+    && mkdir -p /submission /work /tmp/db \
+    && chown -R 10001:10001 /work /tmp/db
+
+USER 10001:10001
+WORKDIR /work
+# Verify non-root & pinned toolchain at image build time
+RUN id && dotnet --version && node --version && npm --version

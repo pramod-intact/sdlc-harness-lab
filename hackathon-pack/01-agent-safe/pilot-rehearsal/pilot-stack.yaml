@@ -1,0 +1,22 @@
+schema_version: "1.0"
+pack_id: "rehearsal-ledger-pilot"
+pack_version: "1.0"
+purpose: "Disposable Flow C rehearsal pilot toolchain pin (agent-safe; zero formal benchmark content)"
+stack:
+  frontend:
+    runtime: "Node.js 22.24.0"
+    npm_version: "10.9.9"
+    framework: "React"
+    language: "TypeScript"
+    bundler: "Vite"
+  backend:
+    runtime: ".NET 10"
+    target_framework: "net10.0"
+    sdk_version: "10.0.405"
+    language: "C#"
+    framework: "ASP.NET Core REST API"
+    database: "SQLite via Entity Framework Core"
+  orchestration_runtime:
+    python: "3.12.16"
+    uv: "0.13.13"
+    controller_commit: "d03854a1d2e96def6325d64c5d35ee823cf5f26b"

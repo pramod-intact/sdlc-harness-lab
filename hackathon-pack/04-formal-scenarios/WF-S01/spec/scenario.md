@@ -1,0 +1,2 @@
+# WF-S01 — Greenfield
+Design, implement, test and deliver WeatherFlow Lite according to common product, technical and acceptance specifications. Starting state: no application implementation or application tests; only common specs, environment and minimal script scaffolding. Deliver working frontend/backend, Open-Meteo integration, persistent cache, API/OpenAPI, tests, scripts and README. Internal design is yours. Commit the result and follow execution contract.

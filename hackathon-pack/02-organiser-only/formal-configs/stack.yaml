@@ -1,0 +1,55 @@
+schema_version: "1.0"
+pack_id: "weatherflow-lite"
+pack_version: "1.2"
+product_spec_version: "1.1"
+stack:
+  frontend:
+    runtime: "Node.js 22.24.0"
+    npm_version: "10.9.9"
+    framework: "React"
+    language: "TypeScript"
+    bundler: "Vite"
+    dependencies:
+      react: "19.0.0"
+      react-dom: "19.0.0"
+    dev_dependencies:
+      typescript: "5.7.3"
+      vite: "6.4.6"
+      "@vitejs/plugin-react": "4.3.4"
+      vitest: "5.1.2"
+      "@testing-library/react": "16.2.0"
+      "@testing-library/jest-dom": "8.0.0"
+      "@testing-library/dom": "10.4.0"
+      jsdom: "26.0.0"
+
+  backend:
+    runtime: ".NET 10"
+    target_framework: "net10.0"
+    sdk_version: "10.0.405"
+    language: "C#"
+    framework: "ASP.NET Core REST API"
+    database: "SQLite via Entity Framework Core"
+    packages:
+      Microsoft.EntityFrameworkCore.Sqlite: "10.0.16"
+      Microsoft.AspNetCore.OpenApi: "10.0.16"
+      SQLitePCLRaw.lib.e_sqlite3: "2.1.14"
+    test_packages:
+      xunit: "2.9.3"
+      xunit.runner.visualstudio: "3.0.2"
+      Microsoft.NET.Test.Sdk: "17.13.0"
+      Microsoft.AspNetCore.Mvc.Testing: "10.0.16"
+
+  external_providers:
+    geocoding_api:
+      name: "Open-Meteo Geocoding API"
+      default_base_url: "https://geocoding-api.open-meteo.com"
+      config_env_var: "WeatherProvider__GeocodingBaseUrl"
+    forecast_api:
+      name: "Open-Meteo Weather Forecast API"
+      default_base_url: "https://api.open-meteo.com"
+      config_env_var: "WeatherProvider__WeatherBaseUrl"
+    licensing:
+      license: "CC BY 4.0 (Non-Commercial Free Tier)"
+      attribution_required: true
+      attribution_text: "Weather data by Open-Meteo.com"
+      commercial_notice: "Formal evaluation uses offline deterministic mocks; live free Open-Meteo API usage requires non-commercial eligibility or a paid plan."

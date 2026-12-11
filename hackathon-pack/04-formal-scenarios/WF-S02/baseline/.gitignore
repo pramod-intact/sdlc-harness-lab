@@ -1,0 +1,18 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+
+# Node / Frontend
+node_modules/
+dist/
+coverage/
+
+# SQLite / Runtime state
+*.db
+*.db-shm
+*.db-wal
+*.log
+.env
+.env.*

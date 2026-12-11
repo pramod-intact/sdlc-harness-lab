@@ -1,0 +1,27 @@
+# Trusted Organiser Evaluator Image (WeatherFlow Lite WP-07)
+# Holds hidden fixtures, hidden deterministic Open-Meteo mock, Playwright Chromium, and evaluator code.
+# Untrusted submission container CANNOT read this image's filesystem, env, or evidence volume.
+FROM python:3.12.16-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers
+
+RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates git \
+    && rm -rf /var/lib/apt/lists/* \
+    && curl -LsSf https://astral.sh/uv/0.13.13/install.sh | sh \
+    && mv /root/.local/bin/uv /usr/local/bin/uv \
+    && groupadd -g 10002 evaluator \
+    && useradd -u 10002 -g 10002 -m -s /bin/bash evaluator \
+    && mkdir -p /opt/evaluator /opt/pw-browsers /evidence \
+    && chown -R 10002:10002 /opt/evaluator /opt/pw-browsers /evidence
+
+COPY --chown=10002:10002 evaluator/ /opt/evaluator/
+
+WORKDIR /opt/evaluator
+RUN uv sync --python 3.12 \
+    && uv run playwright install --with-deps chromium \
+    && chown -R 10002:10002 /opt/pw-browsers /opt/evaluator/.venv
+
+USER 10002:10002
+ENTRYPOINT ["uv", "run", "python", "-m", "wf_eval.cli"]

@@ -1,0 +1,224 @@
+{
+  "frozen_sdlc_bench_tag": "v0.1.0",
+  "synthetic_runs_verified": 6,
+  "formal_runs_in_synthetic_db": 0,
+  "flow_c_equal_scenario_provisional_aggregate": 99.75,
+  "runs": {
+    "syn-c-s01-complete": {
+      "governance_eligible": true,
+      "governance_pending": false,
+      "gates": {
+        "acceptance_tests_passed": "passed",
+        "build_check_passed": "passed",
+        "security_scan_completed": "passed",
+        "no_critical_findings": "passed",
+        "no_high_findings": "passed",
+        "no_exposed_secrets": "passed",
+        "human_approval_compliant": "passed",
+        "evaluated_commit_verified": "passed",
+        "experiment_completed": "passed"
+      },
+      "scoring_complete": false,
+      "total_score": null,
+      "provisional_score": 99.75,
+      "scoring_coverage": 0.85,
+      "measured_weight": 0.85,
+      "missing_weight": 0.15,
+      "possible_score_range": [
+        84.79,
+        99.79
+      ],
+      "missing_dimensions": [
+        "cost_efficiency",
+        "repeatability"
+      ],
+      "partial_dimensions": [],
+      "acceptance_pass_rate": 100.0,
+      "delivery_speed_score": 100.0,
+      "autonomous_completion": 1,
+      "experiment_completed": 1
+    },
+    "syn-c-s02-incomplete": {
+      "governance_eligible": false,
+      "governance_pending": true,
+      "gates": {
+        "acceptance_tests_passed": "passed",
+        "build_check_passed": "passed",
+        "security_scan_completed": "unknown",
+        "no_critical_findings": "unknown",
+        "no_high_findings": "unknown",
+        "no_exposed_secrets": "passed",
+        "human_approval_compliant": "passed",
+        "evaluated_commit_verified": "passed",
+        "experiment_completed": "passed"
+      },
+      "scoring_complete": false,
+      "total_score": null,
+      "provisional_score": 99.64,
+      "scoring_coverage": 0.575,
+      "measured_weight": 0.575,
+      "missing_weight": 0.425,
+      "possible_score_range": [
+        57.29,
+        99.79
+      ],
+      "missing_dimensions": [
+        "security_governance",
+        "cost_efficiency",
+        "repeatability"
+      ],
+      "partial_dimensions": [
+        "engineering_quality"
+      ],
+      "acceptance_pass_rate": 100.0,
+      "delivery_speed_score": 100.0,
+      "autonomous_completion": 1,
+      "experiment_completed": 1
+    },
+    "syn-c-s03-failed-gates": {
+      "governance_eligible": false,
+      "governance_pending": false,
+      "gates": {
+        "acceptance_tests_passed": "failed",
+        "build_check_passed": "passed",
+        "security_scan_completed": "passed",
+        "no_critical_findings": "passed",
+        "no_high_findings": "failed",
+        "no_exposed_secrets": "passed",
+        "human_approval_compliant": "passed",
+        "evaluated_commit_verified": "passed",
+        "experiment_completed": "passed"
+      },
+      "scoring_complete": false,
+      "total_score": null,
+      "provisional_score": 82.11,
+      "scoring_coverage": 0.85,
+      "measured_weight": 0.85,
+      "missing_weight": 0.15,
+      "possible_score_range": [
+        69.8,
+        84.8
+      ],
+      "missing_dimensions": [
+        "cost_efficiency",
+        "repeatability"
+      ],
+      "partial_dimensions": [],
+      "acceptance_pass_rate": 65.71428571428571,
+      "delivery_speed_score": 100.0,
+      "autonomous_completion": 1,
+      "experiment_completed": 1
+    },
+    "syn-b-s01-timeout": {
+      "governance_eligible": false,
+      "governance_pending": false,
+      "gates": {
+        "acceptance_tests_passed": "failed",
+        "build_check_passed": "passed",
+        "security_scan_completed": "passed",
+        "no_critical_findings": "passed",
+        "no_high_findings": "passed",
+        "no_exposed_secrets": "passed",
+        "human_approval_compliant": "failed",
+        "evaluated_commit_verified": "passed",
+        "experiment_completed": "failed"
+      },
+      "scoring_complete": false,
+      "total_score": null,
+      "provisional_score": 76.11,
+      "scoring_coverage": 0.7125,
+      "measured_weight": 0.7125,
+      "missing_weight": 0.2875,
+      "possible_score_range": [
+        54.23,
+        82.98
+      ],
+      "missing_dimensions": [
+        "cost_efficiency",
+        "repeatability"
+      ],
+      "partial_dimensions": [
+        "engineering_quality",
+        "autonomy"
+      ],
+      "acceptance_pass_rate": 57.14285714285714,
+      "delivery_speed_score": 97.61904761904762,
+      "autonomous_completion": 0,
+      "experiment_completed": 0
+    },
+    "syn-c-s02-pass": {
+      "governance_eligible": true,
+      "governance_pending": false,
+      "gates": {
+        "acceptance_tests_passed": "passed",
+        "build_check_passed": "passed",
+        "security_scan_completed": "passed",
+        "no_critical_findings": "passed",
+        "no_high_findings": "passed",
+        "no_exposed_secrets": "passed",
+        "human_approval_compliant": "passed",
+        "evaluated_commit_verified": "passed",
+        "experiment_completed": "passed"
+      },
+      "scoring_complete": false,
+      "total_score": null,
+      "provisional_score": 99.75,
+      "scoring_coverage": 0.85,
+      "measured_weight": 0.85,
+      "missing_weight": 0.15,
+      "possible_score_range": [
+        84.79,
+        99.79
+      ],
+      "missing_dimensions": [
+        "cost_efficiency",
+        "repeatability"
+      ],
+      "partial_dimensions": [],
+      "acceptance_pass_rate": 100.0,
+      "delivery_speed_score": 100.0,
+      "autonomous_completion": 1,
+      "experiment_completed": 1
+    },
+    "syn-c-s03-pass": {
+      "governance_eligible": true,
+      "governance_pending": false,
+      "gates": {
+        "acceptance_tests_passed": "passed",
+        "build_check_passed": "passed",
+        "security_scan_completed": "passed",
+        "no_critical_findings": "passed",
+        "no_high_findings": "passed",
+        "no_exposed_secrets": "passed",
+        "human_approval_compliant": "passed",
+        "evaluated_commit_verified": "passed",
+        "experiment_completed": "passed"
+      },
+      "scoring_complete": false,
+      "total_score": null,
+      "provisional_score": 99.75,
+      "scoring_coverage": 0.85,
+      "measured_weight": 0.85,
+      "missing_weight": 0.15,
+      "possible_score_range": [
+        84.79,
+        99.79
+      ],
+      "missing_dimensions": [
+        "cost_efficiency",
+        "repeatability"
+      ],
+      "partial_dimensions": [],
+      "acceptance_pass_rate": 100.0,
+      "delivery_speed_score": 100.0,
+      "autonomous_completion": 1,
+      "experiment_completed": 1
+    }
+  },
+  "observed_differences_from_proposal": [
+    "engineering_quality (15%) splits equally across 4 metrics (build_passed, lint_passed, type_check_passed, unit_test_pass_rate = 3.75% each). Unless the evaluator submits separate `lint` and `type_check` check categories, 7.5% of engineering_quality remains UNAVAILABLE (dropping max single-run coverage from 85% to 77.5%). WeatherFlow Lite evaluator should map `tsc -b` -> `type_check` and `/warnaserror` -> `lint` (or document lint as N/A/unmeasured consistently across all 12 runs).",
+    "delivery_speed uses frozen target=30m (100 pts) and baseline=4h (0 pts): as confirmed in syn-c-s01-complete (25m), syn-c-s02-pass (8m), and syn-c-s03-pass (6m), ALL three scored 100.0 in delivery_speed, proving the ceiling effect predicted in our proposal and confirming why supplementary scenario-budget utilization is essential.",
+    "autonomous_completion checks `status == 'completed' and unplanned == 0`: planned Flow C reviews (`planned=1`) yielded autonomous_completion=1, so policy-relative autonomy reporting remains important to distinguish Flow B (autonomous/final-only) from Flow C (18 mandatory stage approvals).",
+    "tool_failure_rate (2.5% weight inside autonomy) requires paired tool_start + tool_completion events with matching correlation_id; if Copilot hooks lack tool_start/correlation_id pairing, tool_failure_rate stays UNAVAILABLE and max single-run coverage drops from 85.0% to 82.5%."
+  ]
+}

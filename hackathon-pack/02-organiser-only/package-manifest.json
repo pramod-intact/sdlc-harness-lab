@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "handover_version": "1.2",
+  "archive": "02-organiser-orchestration.zip",
+  "security_classification": "ORGANISER_ONLY",
+  "purpose": "Transition prototype, Linux containment & effective-access isolation checks, single pilot preflight, calibration timer, and organiser runbooks.",
+  "file_count": 18,
+  "files_sha256": {
+    "docs/BENCHMARK_PROTOCOL_FREEZE_PROPOSAL.md": "3a5ffa7111234549bd1f2793f2b09a839624276c20e3b3c11df0148ab3d694aa",
+    "docs/COMPATIBILITY_DECISIONS.md": "054c506e44c45b90ed884643a30058e0b0a3448ae0a4245f0907624384730496",
+    "docs/INFRASTRUCTURE_COMPATIBILITY.md": "9a8ff5998185648334dbac4ecf34e14621bf1551cadb6de66f50cf655debf9d1",
+    "docs/ISOLATION_AND_DEADLINE_SAFEGUARDS.md": "a94a49d63dd3e0b65f14a9a742f93802a61ac9057eb187812d41eb55e04be743",
+    "docs/PILOT_DEPLOYMENT_RUNBOOK.md": "19c7cbd603e9b963f41241b497f4c34b2844bc1016a02110e196092321fb3a78",
+    "evidence/synthetic-bench-verification.json": "e91387cb469b1660afadcfe949f29b200ed2fc05b77a11eb32c3148bb2760960",
+    "formal-configs/devcontainer.json": "75c711548c9c84e9d343f14b2dddc66582e70b3da3da78b6d3be117070037a97",
+    "formal-configs/stack.yaml": "449bfa6f9c43c2c7d2100a6dbc314666b38891931e666417ca0f1f8392ab9daf",
+    "pilot-preflight.sh": "b729ef03a38f709bae9ea53be095a71332aff19b716ec7939efc3d35b08ea4fc",
+    "restore-permissions.sh": "b5d03dce8e67828a363fa3366275fda6b4485a33e11c41f752e5749e20afb006",
+    "scripts/calibration_timer.py": "19fc99792713e04b4ac2d6ed92955bc7371cffcb0972daba965009e853657db4",
+    "scripts/verify_copilot_isolation.sh": "7fedcc3d86e82e1854dc115286233a53df22737aa9833ece4b4101ce847045a1",
+    "transition-prototype/ISOLATION_AND_RECOVERY.md": "0f26d151b0cf18c0f60058ee44438fc2d7470e67353abf9c1d48c22fbe02552e",
+    "transition-prototype/pyproject.toml": "9d03247c05c1205e32b2c3fe72d5d398489daeaa18f77eae56ddd68fcabe2765",
+    "transition-prototype/scripts/verify_linux_containment.sh": "5f41959baa23757df7674ab0b92cde04697a6e41606f8f6a56b874a50ad2c048",
+    "transition-prototype/src/wf_transition/__init__.py": "a639fdd839c67797e759073d46e3812e0b39411295bda570d349e913d721ac33",
+    "transition-prototype/src/wf_transition/cli.py": "ecec63f7c11bd4b0832978b35f8356f566474ced11f330d95edd7565b36a3225",
+    "transition-prototype/src/wf_transition/orchestrator.py": "2e4df080d3d79b9e4b79cd01c9328b7bac0ec1122857b82dfff4029386ee9e3f"
+  }
+}
